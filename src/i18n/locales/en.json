@@ -1247,5 +1247,38 @@
     "あく": "DK",
     "ひこう": "FL",
     "かみなり": "EL"
+  },
+  "lobby": {
+    "title": "Online Lobby",
+    "onlineCount": "{n} online",
+    "rooms": "Rooms",
+    "filterPublic": "Public only",
+    "filterWaiting": "Waiting only",
+    "people": "Players",
+    "chat": "Lobby chat",
+    "noRooms": "No rooms yet — open one",
+    "noneMatch": "No rooms match the filters",
+    "openSeat": "Open seat",
+    "enter": "Join",
+    "spectate": "Watch",
+    "locked": "Password required",
+    "createRoom": "Create room",
+    "send": "Send",
+    "sayPlaceholder": "Say something…",
+    "state": {
+      "waiting": "Waiting",
+      "playing": "In battle"
+    },
+    "where": {
+      "lobby": "Lobby",
+      "room": "In room",
+      "battle": "In battle"
+    },
+    "modal": {
+      "title": "Player",
+      "code": "Player no.",
+      "status": "Status",
+      "room": "Room"
+    }
   }
 }

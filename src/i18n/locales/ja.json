@@ -1247,5 +1247,38 @@
     "あく": "悪",
     "ひこう": "飛",
     "かみなり": "雷"
+  },
+  "lobby": {
+    "title": "オンラインロビー",
+    "onlineCount": "オンライン {n} 人",
+    "rooms": "部屋一覧",
+    "filterPublic": "公開のみ",
+    "filterWaiting": "待機中のみ",
+    "people": "プレイヤー",
+    "chat": "ロビーチャット",
+    "noRooms": "まだ部屋がありません。立ててみましょう",
+    "noneMatch": "条件に合う部屋がありません",
+    "openSeat": "参加者募集中",
+    "enter": "入室する",
+    "spectate": "観戦する",
+    "locked": "パスワードが必要",
+    "createRoom": "部屋を立てる",
+    "send": "送信",
+    "sayPlaceholder": "発言する…",
+    "state": {
+      "waiting": "待機中",
+      "playing": "対戦中"
+    },
+    "where": {
+      "lobby": "ロビー",
+      "room": "部屋",
+      "battle": "対戦中"
+    },
+    "modal": {
+      "title": "プレイヤー情報",
+      "code": "プレイヤー番号",
+      "status": "状態",
+      "room": "部屋"
+    }
   }
 }

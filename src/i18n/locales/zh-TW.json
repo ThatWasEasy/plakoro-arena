@@ -1246,5 +1246,38 @@
     "あく": "惡",
     "ひこう": "飛",
     "かみなり": "雷"
+  },
+  "lobby": {
+    "title": "線上大廳",
+    "onlineCount": "線上 {n} 人",
+    "rooms": "房間列表",
+    "filterPublic": "只顯示公開",
+    "filterWaiting": "只顯示等待",
+    "people": "線上玩家",
+    "chat": "大廳聊天",
+    "noRooms": "目前沒有房間，開一間吧",
+    "noneMatch": "沒有符合篩選的房間",
+    "openSeat": "等人加入",
+    "enter": "進入房間",
+    "spectate": "進入觀戰",
+    "locked": "需要密碼",
+    "createRoom": "開房間",
+    "send": "送出",
+    "sayPlaceholder": "說點什麼…",
+    "state": {
+      "waiting": "等待中",
+      "playing": "進行中"
+    },
+    "where": {
+      "lobby": "大廳",
+      "room": "房內",
+      "battle": "對戰中"
+    },
+    "modal": {
+      "title": "玩家資料",
+      "code": "玩家編號",
+      "status": "目前狀態",
+      "room": "所在房間"
+    }
   }
 }
