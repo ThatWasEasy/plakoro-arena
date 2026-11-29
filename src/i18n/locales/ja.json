@@ -512,6 +512,8 @@
     "probHint": "ダイスをまとめて振り、最終的に揃うエネルギータイプの組み合わせごとに確率を集計（確率順）",
     "probFilterLabel": "絞り込み",
     "probGroupLabel": "個数で並び替え",
+    "probGroupTotal": "合計",
+    "probGroupTotalHint": "※ 合計エネルギーは下限です。ワザのコストはタイプも合う必要があり、無色のみのコストでなければ「出せる」とは限りません。",
     "moveOddsButton": "ワザ成功率",
     "moveOdds": {
       "title": "ワザ成功率",

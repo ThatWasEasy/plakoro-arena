@@ -512,6 +512,8 @@
     "probHint": "A set is rolled together, tallied by the resulting energy-type combo (sorted by odds)",
     "probFilterLabel": "Only show",
     "probGroupLabel": "Sort by count",
+    "probGroupTotal": "Total",
+    "probGroupTotalHint": "Total energy is a floor only — a move’s cost still has to match by type. It equals \"castable\" only for an all-colorless cost.",
     "moveOddsButton": "Move Odds",
     "moveOdds": {
       "title": "Move Odds",

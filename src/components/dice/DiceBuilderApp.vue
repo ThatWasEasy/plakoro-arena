@@ -166,7 +166,7 @@ function removeSet(index) {
   // emptying the table, so anything no longer present gets dropped.
   const stillPresent = diceHaveTypes.value
   probFilterTypes.value = probFilterTypes.value.filter(ty => stillPresent.includes(ty))
-  if (groupByType.value && !stillPresent.includes(groupByType.value)) {
+  if (groupByType.value && groupByType.value !== GROUP_TOTAL && !stillPresent.includes(groupByType.value)) {
     groupByType.value = null
     expandedGroupCounts.clear()
   }
@@ -588,6 +588,14 @@ const filteredProbCombos = computed(() => {
 // Each bucket also carries a cumulative "at least n" figure, which is usually the number that
 // actually matters: a move costing 3 fire is payable by any roll of 3 fire or more, not only
 // by exactly 3.
+// 「依總能量分組」用的哨符，放在型別那一排的最前面。不是能量型別，所以不能是 CHIP_TYPES
+// 裡的任何一個字串 —— 用一個加了底線的名字，跟九個型別撞不到。
+//
+// 這一組問的是另一個問題：型別分組回答「我這一擲能湊到幾片火」，總能量分組回答「我這
+// 一擲總共有幾點能量」。後者是配完骰之後第一個想知道的數字，因為它跟任何一張招式的
+// 「總費用」直接對得上，不必先決定要看哪一種顏色。
+const GROUP_TOTAL = '__total__'
+
 const groupByType = ref(null)
 // Which bucket counts (the "n" of "n fire") are currently expanded to show their individual
 // combos — collapsed by default so the grouped view starts as just the summary rows.
@@ -607,7 +615,9 @@ const groupedProbCombos = computed(() => {
   if (!groupByType.value) return null
   const groups = new Map() // count of groupByType in combo -> { n, totals: [perSet], combos }
   filteredProbCombos.value.forEach(combo => {
-    const n = combo.types.filter(ty => ty === groupByType.value).length
+    const n = groupByType.value === GROUP_TOTAL
+      ? combo.types.length
+      : combo.types.filter(ty => ty === groupByType.value).length
     if (!groups.has(n)) groups.set(n, { n, totals: sets.value.map(() => 0), combos: [] })
     const g = groups.get(n)
     combo.counts.forEach((count, i) => { g.totals[i] += count })
@@ -784,6 +794,17 @@ async function exportProbImage() {
 
       <div style="display:flex; align-items:center; gap:0.375rem; flex-wrap:wrap; justify-content:flex-end;">
         <span style="font-size:0.75rem; font-weight:800; color:var(--sub); flex-shrink:0;">{{ t('diceBuilder.probGroupLabel') }}</span>
+        <!-- 總能量排在九個型別之前：它是配完骰之後最先要看的那一個，而且它不是型別，
+             混在圖示中間會讓人以為自己漏看了一張晶片。 -->
+        <div
+          @click="toggleGroupBy(GROUP_TOTAL)"
+          :style="{
+            height: '1.75rem', padding: '0 0.4375rem', borderRadius: '0.375rem',
+            display: 'flex', alignItems: 'center', background: '#fff', cursor: 'pointer',
+            fontSize: '0.625rem', fontWeight: 800, color: 'var(--ink)', whiteSpace: 'nowrap',
+            border: groupByType === GROUP_TOTAL ? '0.1875rem solid #AEFF3E' : '0.125rem solid var(--line)'
+          }"
+        >{{ t('diceBuilder.probGroupTotal') }}</div>
         <div
           v-for="ty in diceHaveTypes"
           :key="ty"
@@ -811,6 +832,13 @@ async function exportProbImage() {
         </div>
       </div>
 
+      <!-- 總能量夠不等於打得出來：費用上的顏色還是要對得上。只有全無色的費用才是
+           精確答案，其餘情況這張表給的是上限。不寫出來的話，「≥4 有 85%」很容易被
+           讀成「我那張四費招有 85% 打得出來」。 -->
+      <div v-if="groupByType === GROUP_TOTAL" style="width:100%; max-width:40rem; font-size:0.625rem; font-weight:700; color:var(--sub); padding:0 0.125rem 0.375rem; line-height:1.5;">
+        {{ t('diceBuilder.probGroupTotalHint') }}
+      </div>
+
       <div v-if="groupByType" style="display:flex; flex-direction:column; gap:0.625rem;">
         <div v-for="group in groupedProbCombos" :key="group.n">
           <div
@@ -819,7 +847,8 @@ async function exportProbImage() {
           >
             <span style="display:flex; align-items:center; gap:0.3125rem; font-size:0.8125rem; font-weight:800;">
               <span style="font-size:0.625rem; color:var(--sub); width:0.75rem; display:inline-block;">{{ expandedGroupCounts.has(group.n) ? '▼' : '▶' }}</span>
-              <span style="width:1.25rem; height:1.25rem; border-radius:0.3125rem; overflow:hidden; background:#fff; border:0.09375rem solid var(--line); flex-shrink:0;">
+              <span v-if="groupByType === GROUP_TOTAL" style="font-size:0.75rem; font-weight:800; color:var(--sub);">{{ t('diceBuilder.probGroupTotal') }}</span>
+              <span v-else style="width:1.25rem; height:1.25rem; border-radius:0.3125rem; overflow:hidden; background:#fff; border:0.09375rem solid var(--line); flex-shrink:0;">
                 <img :src="asset(`image/ICON/${groupByType}.png`)" class="img-icon" :alt="groupByType">
               </span>
               × {{ group.n }}
