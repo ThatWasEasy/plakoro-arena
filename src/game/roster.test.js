@@ -8,7 +8,7 @@
 // (EBW02-003)" rather than "roster › effects".
 import { describe, it, expect } from 'vitest'
 import { advanceEffectQueue, isEffectTypeHandled } from './effectQueue'
-import { moveExpectedValue } from './moveExpectedValue'
+import { NOTE_UNSUPPORTED, moveExpectedValue } from './moveExpectedValue'
 import { enumerateRolls } from './energyPayment'
 import { CHARA_DIE_FACE_COUNT } from './energyPayment'
 import { randomDie } from './diceParts'
@@ -188,6 +188,42 @@ describe.each(CHARA.map(c => [String(c.name).trim(), c]))('%s', (name, chara) =>
       expect(Number.isFinite(r.ev) || r.ev === Infinity).toBe(true)
       expect(r.pSuccess).toBeGreaterThanOrEqual(0)
       expect(r.pSuccess).toBeLessThanOrEqual(1)
+
+      // 沒有 handler 的效果型別會被當成「這個效果不存在」，而招式其餘的部分照算 ——
+      // 期望值於是少掉或多出一截，畫面上仍是一個看起來很正常的數字。
+      //
+      // SPECIAL_MOVE_FAILS 就是這樣溜過去的：火焰鳥的もえつきる 六面有三面「このワザは
+      // 失敗する」，失敗那一支卻照算 80 傷，期望傷害整整多一倍。model 自己早就記了一筆
+      // unsupported，只是沒有人在看。現在有了。
+      const unsupported = r.notes.filter(n => n.kind === NOTE_UNSUPPORTED).map(n => n.type)
+      expect(unsupported, `${w.id} ${w.waza_name}: moveExpectedValue 沒有這些效果的 handler`).toEqual([])
+    })
+
+    // 「このワザは失敗する」的那一面不能帶傷害。上面那條擋的是「忘了寫 handler」，
+    // 這條擋的是「handler 寫了但沒真的歸零」—— 兩種都會算出一個不會自己喊錯的數字。
+    it('scores a failed move at zero damage', () => {
+      const failSlot = effectSlots(w).find(s => s.type === 'SPECIAL_MOVE_FAILS' && s.die)
+      if (!failSlot) return
+      const rolls = enumerateRolls([randomDie(), randomDie(), randomDie()])
+      const mv = {
+        id: w.id, name: w.waza_name, type: w.waza_type, baseDamage: w.waza_damage || 0,
+        cost: String(w.waza_energy || '').split(',').map(s => s.trim()).filter(Boolean),
+        effectType: w.waza_effect_type, effectValue: w.waza_effect_value || 0,
+        chara: effectSlots(w).filter(s => s.die).map(s => ({
+          orientations: s.die.split(',').map(x => x.trim()).filter(Boolean),
+          type: s.type, value: s.value || 0
+        }))
+      }
+      const faces = failSlot.die.split(',').map(x => x.trim()).filter(Boolean)
+      const r = moveExpectedValue(mv, { rolls })
+      const branch = r.branches.find(b => b.orientations && b.orientations.join(',') === faces.join(','))
+      expect(branch, `${w.id}: 找不到失敗那一支`).toBeTruthy()
+      expect(branch.damage, `${w.id} ${w.waza_name}: 失敗那一面不該造成傷害`).toBe(0)
+
+      // 命中時的平均傷害不可能超過「印在卡上的傷害 × 沒失敗的面數比例」。
+      const live = (CHARA_DIE_FACE_COUNT - faces.length) / CHARA_DIE_FACE_COUNT
+      const onHit = r.pSuccess > 0 ? r.evDamage / r.pSuccess : 0
+      expect(onHit).toBeLessThanOrEqual((w.waza_damage || 0) * live + 1e-9)
     })
 
     it('is readable in every language', () => {

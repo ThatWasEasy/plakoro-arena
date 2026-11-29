@@ -338,6 +338,17 @@ function applyEffect(eff, state, env) {
     case 'SPECIAL_BIND_WAZA':
       addTempo(state, type, value, env)
       break
+    // 「このワザは失敗する」—— 角色骰翻到這幾面，這一下就不造成傷害。
+    //
+    // 它是從 default 掉下去的（只記一筆不支援的註記），所以失敗那一面照樣算滿額傷害：
+    // 火焰鳥的もえつきる 六面有三面失敗，期望傷害因此整整多算一倍。分支的權重一直是
+    // 對的，少的只是「這一支值多少」。
+    //
+    // 只歸零傷害，跟 effectQueue 的這個 case 一致：失敗的是打出去的那一下，之前種下的
+    // 控制效果不受影響 —— 卡面也沒說它們會一起消失。
+    case 'SPECIAL_MOVE_FAILS':
+      state.damage = 0
+      break
     // Weakness is out of the model entirely, so suppressing it is already the default.
     case 'SPECIAL_IGNORE_WEAKNESS':
       break
