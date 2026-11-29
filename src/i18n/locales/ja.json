@@ -57,6 +57,11 @@
   },
   "charSelect": {
     "title": "ポケモンを選択",
+    "group": {
+      "starter": "スターター",
+      "expedition": "エクスペディション",
+      "other": "その他"
+    },
     "empty": "選択できるポケモンがありません。データベースにキャラクターが登録されているかご確認ください。",
     "weaknessShort": "弱点",
     "comingSoon": "近日公開"

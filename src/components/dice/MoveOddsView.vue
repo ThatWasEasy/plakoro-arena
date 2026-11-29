@@ -22,7 +22,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['back'])
 
-const { characters, moves } = inject('characterData')
+const { characters, characterGroups, moves } = inject('characterData')
 const { t } = useI18n()
 
 const selectedCharacterId = ref(props.initialCharacterId)
@@ -439,8 +439,11 @@ async function exportImage() {
 
     <!-- character picker -->
     <template v-if="!selectedCharacter">
-      <div class="grid-2">
-        <div v-for="c in characters" :key="c.id" class="pick-card" @click="selectedCharacterId = c.id">
+      <!-- 分組與對戰、單人爬塔的選角同一份（useCharacterData 的 characterGroups）：
+           三個選角清單看到的分法要一樣，不然同一隻角色在不同畫面上要用不同方式找。 -->
+      <div v-for="g in characterGroups" :key="g.key" class="grid-2">
+        <h3 class="pick-group">{{ t(`charSelect.group.${g.key}`) }}</h3>
+        <div v-for="c in g.items" :key="c.id" class="pick-card" @click="selectedCharacterId = c.id">
           <div class="pick-top" :style="{ background: typeBgColor(c.type) }">
             <div class="pick-type-icon"><img :src="asset(`image/ICON/${c.type}.png`)" class="img-icon" :alt="c.type"></div>
             <div class="ic"><img :src="c.imageUrl || asset(`image/CHARA/${c.name}.png`)" class="img-icon" :alt="c.name"></div>

@@ -329,6 +329,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;background:#1A
 .modal-title{font-size:1.0625rem; font-weight:800; margin-bottom:0.625rem; text-align:center;}
 .grid-2{display:grid; grid-template-columns:repeat(6,1fr); gap:0.5rem;}
 
+/* 選角清單的分組標題（對戰、單人爬塔、招式成功機率共用）。
+   住在 grid 裡、橫跨整列：三個畫面的外層容器對齊方式不同（有的置中、有的靠左），
+   標題擺在 grid 外面就會跟著容器跑，對不齊它底下那排卡。 */
+.pick-group{grid-column:1 / -1; margin:0.375rem 0 0; font-size:0.625rem; font-weight:800;
+  color:var(--sub); letter-spacing:0.0625rem;}
+.grid-2:first-of-type .pick-group{margin-top:0;}
+
 .pick-card{border:0.125rem solid transparent; border-radius:var(--radius-sm); overflow:hidden;
   text-align:center; cursor:pointer; display:flex; flex-direction:column; min-width:0;
   box-shadow:0 6px 16px rgba(0,0,0,0.22), 0 2px 4px rgba(0,0,0,0.12);}

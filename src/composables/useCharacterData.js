@@ -182,8 +182,47 @@ function localizedCharacters(locale) {
   })
 }
 
+/* ── 選角清單的分組 ──────────────────────────────────────────────────────
+   卡的 id 自己就說了它是哪個系列來的：STC = 啟程套組，EBC = 探險盒組。所以分組是從
+   既有的 id 讀出來的，不是另外維護一張對照表 —— 多一張表就多一個會跟資料對不上的
+   地方，而新卡的 id 一定會有，人卻會忘記去那張表補一筆。
+
+   認不出前綴的歸到 other 而不是丟掉。分組是為了好找，不是為了篩選，一張卡不該因為
+   命名規則以後變了就從選角畫面消失。 */
+const CHARACTER_GROUP_ORDER = ['starter', 'expedition', 'other']
+
+function groupOf(id) {
+  const prefix = String(id || '').trim().slice(0, 3).toUpperCase()
+  if (prefix === 'STC') return 'starter'
+  if (prefix === 'EBC') return 'expedition'
+  return 'other'
+}
+
+/**
+ * 依系列分組的角色清單。只有 items 不為空的組會出現 —— 探險盒還沒進資料的時候，
+ * 畫面上不該有一個空標題在那裡。
+ *
+ * 組內照 id 排。原本的順序是資料檔的順序（上游給什麼就是什麼，皮卡丘 STC04 排在
+ * 最前面），分組之後本來就會重排，順手換成盒子上印的編號順序，跟晶片資訊那一頁一致。
+ */
+function groupCharacters(list) {
+  const byKey = new Map()
+  list.forEach(c => {
+    const key = groupOf(c.id)
+    if (!byKey.has(key)) byKey.set(key, [])
+    byKey.get(key).push(c)
+  })
+  return CHARACTER_GROUP_ORDER
+    .filter(key => byKey.has(key))
+    .map(key => ({
+      key,
+      items: byKey.get(key).slice().sort((a, b) => String(a.id).localeCompare(String(b.id)))
+    }))
+}
+
 const locale = i18n.global.locale
 const characters = computed(() => localizedCharacters(locale.value))
+const characterGroups = computed(() => groupCharacters(characters.value))
 const moves = computed(() => localizedMoves(locale.value))
 const isLoading = ref(true)
 const loadError = ref(null)
@@ -202,5 +241,5 @@ export function useCharacterData() {
     isLoading.value = false
   }
 
-  return { characters, moves, isLoading, loadError, loadData: initCharacterData }
+  return { characters, characterGroups, moves, isLoading, loadError, loadData: initCharacterData }
 }

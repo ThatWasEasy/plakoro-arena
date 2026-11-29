@@ -7,7 +7,7 @@ import { asset } from '../../data/assetPath'
 import { isBeta } from '../../data/betaMode'
 
 const solo = inject('solo')
-const { characters, moves } = inject('characterData')
+const { characterGroups, moves } = inject('characterData')
 const { t } = useI18n()
 const state = solo.state
 
@@ -38,9 +38,12 @@ function back() {
   <div class="board select-board" style="overflow-y:auto;">
     <template v-if="!state.charSelectTemp">
       <div class="modal-title" style="margin:0.5rem 0 0.625rem;">{{ t('solo.charSelect.title') }}</div>
-      <div class="grid-2">
+      <!-- 分組跟對戰選角同一份（useCharacterData 的 characterGroups）：兩個清單看到
+           的分法要一樣。 -->
+      <div v-for="g in characterGroups" :key="g.key" class="grid-2">
+        <h3 class="pick-group">{{ t(`charSelect.group.${g.key}`) }}</h3>
         <div
-          v-for="c in characters"
+          v-for="c in g.items"
           :key="c.id"
           class="pick-card"
           :class="{ 'coming-soon': !playable(c) }"

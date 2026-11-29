@@ -57,6 +57,11 @@
   },
   "charSelect": {
     "title": "選擇寶可夢",
+    "group": {
+      "starter": "預組",
+      "expedition": "探險",
+      "other": "其他"
+    },
     "empty": "沒有可選擇的寶可夢，請確認資料庫中已登錄角色資料。",
     "weaknessShort": "弱點",
     "comingSoon": "即將推出"

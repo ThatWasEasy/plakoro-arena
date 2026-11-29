@@ -57,6 +57,11 @@
   },
   "charSelect": {
     "title": "Choose a Pokémon",
+    "group": {
+      "starter": "Starter",
+      "expedition": "Expedition",
+      "other": "Other"
+    },
     "empty": "No Pokémon available to choose. Please check that characters are registered in the database.",
     "weaknessShort": "Weak",
     "comingSoon": "Coming soon"
