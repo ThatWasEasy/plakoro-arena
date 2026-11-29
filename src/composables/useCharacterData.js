@@ -2,41 +2,36 @@ import { ref, computed } from 'vue'
 import { preloadEssentialImages, preloadCharacterImages } from '../data/imagePreload'
 import { i18n } from '../i18n'
 import { asset } from '../data/assetPath'
-import charaGenerated from '../data/generated/chara.json'
-import wazaGenerated from '../data/generated/waza.json'
-import localCards from '../data/localCards.json'
+import cards from '../data/cards.json'
 import { reportEffectCoverage } from '../game/effectCoverage'
 import translationsEn from '../data/translations/en.json'
 import translationsZhTW from '../data/translations/zh-TW.json'
 
 const TRANSLATIONS = { en: translationsEn, 'zh-TW': translationsZhTW }
 
-// Two sources, and the split is not cosmetic: `generated/` is overwritten wholesale by
-// `npm run fetch-data`, so anything written there by hand is gone the next time someone syncs.
-// `localCards.json` is the hand-maintained half — cards that aren't upstream yet, and
-// corrections to ones that are. It is never generated, so it is the only safe place to edit.
+// `cards.json` 是唯一的一份卡表，手工維護。
 //
-// Local wins on a shared id, which is what makes it usable as a correction layer: once a card
-// does arrive upstream, delete its local row and the upstream one takes over.
-function overlay(generated, local) {
-  const byId = new Map(generated.map(r => [String(r.id).trim(), r]))
-  for (const r of local) byId.set(String(r.id).trim(), r)
-  return [...byId.values()]
-}
-
-const charaRaw = overlay(charaGenerated, localCards.chara || [])
-const wazaRaw = overlay(wazaGenerated, localCards.waza || [])
+// 曾經是兩份：`generated/` 由 `npm run fetch-data` 從一個第三方 Supabase 整份覆寫，
+// `localCards.json` 放上游還沒有的卡，順便當修正層（同 id 以 local 為準）。
+//
+// 那個分法在新卡都得自己對著商品照數出來之後就沒有意義了 —— 上游從十月之後再也沒有
+// 給過新東西，而兩份檔案描述同一張卡的能力是會分岔的：燃盡在上游寫成「追加 -80 傷害」、
+// 在本機寫成「這招失敗」，兩種語意算出同一個傷害，但只有其中一種有被期望值模型實作，
+// 於是戰鬥是對的、排行是錯的，而且沒有任何一邊會喊。
+//
+// 一份檔案不會有那種事。
+const charaRaw = cards.chara
+const wazaRaw = cards.waza
 
 // Fresh data can introduce effect types the engine has no handler for, and an unhandled effect
 // fails silently in play. Surfaced here, at import time, so it shows up the moment a dev opens
 // the app rather than only when someone happens to use that one move.
 if (import.meta.env?.DEV) reportEffectCoverage(wazaRaw)
 
-// The generated JSON mirrors whatever the Supabase rows hold, and those have historically
-// carried stray whitespace (e.g. a waza id of "STW05-002\n"). Anything used as a lookup key
-// or matched by string gets trimmed here, so a dirty row can't silently break translation
-// overlays, the waza-id comparisons in `DAMAGE_*_SUCCESS_SELF_<id>` effects, or the
-// chara_name -> character join below — even after a fresh `npm run fetch-data`.
+// 這份資料是從上游的 Supabase 倒出來的，那邊的欄位歷史上夾帶過多餘空白（例如招式 id
+// 是 "STW05-002\n"）。所有拿來當查找鍵或做字串比對的欄位在這裡一律修剪，髒資料才不會
+// 默默弄壞翻譯疊加、`DAMAGE_*_SUCCESS_SELF_<id>` 的 id 比對，或下面 chara_name → 角色
+// 的 join。手工新增的卡也走同一條路。
 function cleanKey(value) {
   return value === null || value === undefined ? value : String(value).trim()
 }
@@ -132,7 +127,7 @@ const CHARACTERS_BASE = charaRaw.map(c => {
     imagePath: `image/CHARA/${name}.jpg`,
     moves: charaMoves,
     // Whether this one can be taken into a battle yet. Opt-out, so a card is playable unless
-    // localCards.json says otherwise and `npm run fetch-data` can never silently bench one.
+    // its row says otherwise — a new card is never silently benched by its absence.
     //
     // Only the two battle pickers read it. Everything else — the odds sheet, the tier maker,
     // the type chart — shows the full roster on purpose: a card you cannot play yet is still

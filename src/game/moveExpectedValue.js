@@ -15,7 +15,7 @@
 // happens to match the defender's type.
 //
 // An effect type with no handler is reported through `notes` rather than silently valued at
-// zero, so a new card pulled in by `npm run fetch-data` surfaces as unsupported instead of
+// zero, so a newly added card surfaces as unsupported instead of
 // quietly skewing the numbers.
 import { CHARA_DIE_FACE_COUNT, canPayCost, enumerateRolls, payableCount } from './energyPayment'
 
@@ -295,8 +295,8 @@ function applyEffect(eff, state, env) {
     // Which energy gets counted is NOT the move's own type. It was on every card until
     // EBW02-049 ドラゴンバースト, a Fire-cost Dragon move that counts Lightning — so the type
     // is named in the effect (`DAMAGE_EXTRA_ENE_かみなり`) and read from there. The bare form
-    // still means "the move's own type", which is what the upstream rows in generated/ carry
-    // and what fetch-data will keep writing.
+    // still means "the move's own type", which is what every card printed before EBW02-049
+    // carries.
     case 'DAMAGE_EXTRA_ENE':
       state.damage += env.payingTypeMean(env.moveType) * value
       break

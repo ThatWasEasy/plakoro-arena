@@ -123,8 +123,12 @@
 npm install
 npm run dev          # 開發伺服器
 npm run build        # 建置到 dist/
-npm run fetch-data   # 從 Supabase 重新抓取角色與招式資料到 src/data/generated/
 ```
+
+角色與招式資料是 `src/data/cards.json` 這一份，手工維護。新卡的能力是對著實體卡與商品
+照抄進去的，沒有上游可抓 —— 早期曾有一支 `npm run fetch-data` 從第三方 Supabase 同步，
+但新卡從十月起就不再出現在那邊，而兩份檔案描述同一張卡時會分岔（同一招一邊寫成「追加
+負傷害」、一邊寫成「這招失敗」，只有其中一種被期望值模型實作），所以那條管線已經退役。
 
 多語系（日／英／繁中）：介面文字在 `src/i18n/locales/`，寶可夢與招式名稱的翻譯在 `src/data/translations/`（以日文為基底，缺少翻譯時自動顯示日文原文）。
 
@@ -186,7 +190,7 @@ npm run db:restore    # 直接 restore，連 schema 一起回來，不用先跑 
 
 正式環境的 DB 不會用 `docker compose`（那只是本機的容器），而是 PaaS 平台自己託管的 Postgres；真的要用 GUI 檢查正式資料時，平台通常自帶一個，或者把 pgweb 指向那組 `DATABASE_URL` 臨時開一下（記得正式環境大多要 `sslmode=require`，跟本機的 `sslmode=disable` 不同）。
 
-資料庫的部分欄位含有多餘空白（例如招式 `STW05-002` 的 id 尾端有換行字元），且無權限在 Supabase 端修正，因此 `useCharacterData.js` 於讀取時會自動修剪所有用於比對與查找的欄位（id、角色名），重新執行 `fetch-data` 也不會受影響。
+卡表裡有些欄位夾帶多餘空白（例如招式 `STW05-002` 的 id 尾端有換行字元，是早年從上游 Supabase 倒出來時帶進來的），因此 `useCharacterData.js` 於讀取時會自動修剪所有用於比對與查找的欄位（id、角色名）。手工新增的卡也走同一條路，所以打字時多一個空白不會變成難找的 bug。
 
 *部分功能與資料 fork 自 beymetchannel/PlakoroBattle，特此感謝 beymetchannel 開源
 

@@ -1,7 +1,7 @@
 // The unreleased half of the app, behind a knock on the version number.
 //
 // Some cards are in the data and playable but not announced yet (see `battle_ready` in
-// localCards.json). They are covered with 「即將推出」 in the battle pickers rather than hidden,
+// cards.json). They are covered with 「即將推出」 in the battle pickers rather than hidden,
 // because people do want to look them up — but there also has to be a way to actually play
 // them before launch day, for testing and for whoever is let in early.
 //

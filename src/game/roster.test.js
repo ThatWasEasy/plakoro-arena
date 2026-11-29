@@ -13,20 +13,12 @@ import { enumerateRolls } from './energyPayment'
 import { CHARA_DIE_FACE_COUNT } from './energyPayment'
 import { randomDie } from './diceParts'
 import { IN_TURN_PHASES, OUTSIDE_TURN } from './turnSteps'
-import generatedChara from '../data/generated/chara.json'
-import generatedWaza from '../data/generated/waza.json'
-import localCards from '../data/localCards.json'
+import cards from '../data/cards.json'
 import zhTW from '../data/translations/zh-TW.json'
 import en from '../data/translations/en.json'
 
-// Same merge the app does: local wins on a shared id (see useCharacterData).
-function merge(generated, local) {
-  const byId = new Map(generated.map(r => [String(r.id).trim(), r]))
-  for (const r of local) byId.set(String(r.id).trim(), r)
-  return [...byId.values()]
-}
-const CHARA = merge(generatedChara, localCards.chara || [])
-const WAZA = merge(generatedWaza, localCards.waza || [])
+const CHARA = cards.chara
+const WAZA = cards.waza
 
 const ORIENTATIONS = ['立', '逆', '上', '下', '左', '右']
 const ENERGY = ['くさ', 'ほのお', 'みず', 'かみなり', 'はがね', 'あく', 'かくとう', 'ちょう', 'ひこう', 'ドラゴン', '無色']

@@ -68,7 +68,7 @@
 | **不可知** | 取決於對手的卡，這裡查不到 | `unknown` / `mirrorDice` |
 
 沒有處理常式的型別會標 `unsupported` 而不是悄悄算 0，
-這樣 `npm run fetch-data` 抓進來的新卡會浮出來，不會默默歪掉數字。
+這樣新加進 `src/data/cards.json` 的卡會浮出來，不會默默歪掉數字。
 
 ---
 
