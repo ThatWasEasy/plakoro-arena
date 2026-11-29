@@ -465,8 +465,11 @@ def main():
 
     print(f"\n涵蓋 {covered}/{len(reader.pages)} 頁"
           f"（差額是「X. 範本」，刻意排除）")
-    print(f'書架：cd {out.parent} && python3 -m http.server 4801'
+    # 提示走 npm script，不自己拼一條 cd 指令：路徑之前搬過一次，而散在各處的那幾份
+    # 指令沒有一起跟上，照著舊的做會在一個不存在的目錄裡開伺服器。
+    print(f'書架：npm run serve-handbook'
           f'   → http://localhost:4801/{out.name}/shelf.html')
+    print(f'      （app 的原型模式也靠這台：vite 會把 /api/handbook 轉到 4801）')
     for level, msg in report:
         print(f'  {"⚠️ " if level == "warn" else "·"} {msg}')
 

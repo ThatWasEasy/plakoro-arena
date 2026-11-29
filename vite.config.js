@@ -47,7 +47,13 @@ export default defineConfig({
     host: true,
     proxy: {
       // The handbook prototype, served from `npm run split-handbook`'s output:
-      //     cd handbook-build/pdf && python3 -m http.server 4801
+      //     npm run serve-handbook
+      //
+      // The path moved once (handbook-build/pdf -> handbook-build/catalogues) and this
+      // comment did not follow, so anyone who read it started a server in a directory that
+      // no longer exists — and saw this proxy answer 500 (ECONNREFUSED), which reads like a
+      // backend fault rather than a missing server. Hence the npm script: one name to
+      // remember, and the path lives in exactly one place.
       //
       // Proxied rather than fetched directly so the prototype uses the same URL shape the
       // real thing will — `/api/handbook/...`, same origin, no CORS — which means going live

@@ -13,6 +13,7 @@
     "make-emblem-tile": "python3 scripts/make-emblem-tile.py",
     "build-handbook": "python3 scripts/build-handbook.py",
     "split-handbook": "python3 scripts/split-handbook-pdf.py",
+    "serve-handbook": "cd handbook-build/catalogues && python3 -m http.server 4801",
     "build-legal": "node scripts/build-legal.mjs"
   },
   "dependencies": {
