@@ -1,7 +1,8 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { exportElementAsPng } from '../data/exportImage'
+import { CONCAVE_TYPES, CONVEX_TYPES } from '../game/diceParts'
 import {
   TYPE_TO_ZH, isReleased, productParts, releaseIsMonthOnly
 } from '../data/productParts'
@@ -14,9 +15,75 @@ const { t } = useI18n()
 // 買什麼」的清單照這個順序讀才有意義。資料裡出現沒列到的分類時排在最後，不會消失。
 const CATEGORY_ORDER = ['starter', 'expedition01', 'expedition02', 'dx']
 
+/* ── 搜尋晶片 ────────────────────────────────────────────────────────────
+   「我缺這一片，哪一盒有？」—— 這一頁本來只能靠一片一片掃過去找，而晶片欄有時候是
+   二十幾片。
+
+   草稿與生效分成兩組狀態，而不是選了就馬上篩。選雙晶片要點兩下（見下），中間那一下
+   的狀態是「只選了一半」—— 邊選邊篩的話，清單會在兩次點擊之間先跳成一個沒人要的結
+   果。按下搜尋才生效，也讓人能先把條件湊齊再看。
+   ──────────────────────────────────────────────────────────────────── */
+const ALL_TYPES = [...CONVEX_TYPES, ...CONCAVE_TYPES]
+
+const showSearch = ref(false)
+// 草稿
+const pickSingles = ref([])
+const pickDualA = ref(null)
+const pickDualB = ref(null)
+// 生效中
+const activeSingles = ref([])
+const activeDual = ref(null)
+
+function toggleSingle(ja) {
+  const i = pickSingles.value.indexOf(ja)
+  if (i >= 0) pickSingles.value.splice(i, 1)
+  else pickSingles.value.push(ja)
+}
+
+// 雙晶片用兩個獨立的選擇器，不是在同一排點兩下 —— 「草＋草」是真的印出來的晶片
+// （見 productParts 的 RAW 註解），一排單選清單表達不了同一個型別選兩次。
+function pickDual(slot, ja) {
+  const ref_ = slot === 'a' ? pickDualA : pickDualB
+  ref_.value = ref_.value === ja ? null : ja
+}
+
+const dualKey = computed(() => {
+  if (!pickDualA.value || !pickDualB.value) return null
+  return [pickDualA.value, pickDualB.value].sort().join('+')
+})
+// 只選了一半的雙晶片不算條件，但也不能當成「沒選」—— 那會讓搜尋靜悄悄地忽略使用者
+// 已經點下去的那一個。
+const dualHalfPicked = computed(() => !!pickDualA.value !== !!pickDualB.value)
+const canSearch = computed(() => (pickSingles.value.length > 0 || !!dualKey.value) && !dualHalfPicked.value)
+const filtering = computed(() => activeSingles.value.length > 0 || !!activeDual.value)
+
+function runSearch() {
+  if (!canSearch.value) return
+  activeSingles.value = [...pickSingles.value]
+  activeDual.value = dualKey.value
+}
+
+function clearSearch() {
+  pickSingles.value = []
+  pickDualA.value = null
+  pickDualB.value = null
+  activeSingles.value = []
+  activeDual.value = null
+}
+
+// 條件之間是「而且」：選了火單片又選了火／水雙片，要找的是同時有這兩種的那一盒。
+// 「或」會把幾乎整份清單都留下來，等於沒篩。
+const visibleParts = computed(() => {
+  if (!filtering.value) return productParts
+  return productParts.filter(p =>
+    activeSingles.value.every(ja => (p.single[ja] || 0) > 0) &&
+    (!activeDual.value || (p.dual[activeDual.value] || 0) > 0)
+  )
+})
+
 const groups = computed(() => {
   const seen = []
-  for (const p of productParts) {
+  for (const p of visibleParts.value) {
     if (!seen.includes(p.category)) seen.push(p.category)
   }
   return seen
@@ -25,7 +92,7 @@ const groups = computed(() => {
       const ib = CATEGORY_ORDER.indexOf(b)
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
     })
-    .map(key => ({ key, items: productParts.filter(p => p.category === key) }))
+    .map(key => ({ key, items: visibleParts.value.filter(p => p.category === key) }))
 })
 
 function entries(counts) {
@@ -118,14 +185,40 @@ async function exportImage() {
     exporting.value = false
   }
 }
+
+/* 底下那排是 sticky 的，捲到最後時會蓋住清單的尾巴，所以清單要空出它的高度。
+   量出來而不是寫死一個數字：搜尋面板一展開，那個高度就從一排按鈕變成三排晶片，
+   而寫死的值只能對其中一種情況。 */
+const dockRef = ref(null)
+const dockH = ref(48)
+let dockObserver = null
+watch(dockRef, el => {
+  dockObserver?.disconnect()
+  dockObserver = null
+  if (!el || typeof ResizeObserver === 'undefined') return
+  dockObserver = new ResizeObserver(() => { dockH.value = el.offsetHeight })
+  dockObserver.observe(el)
+  dockH.value = el.offsetHeight
+}, { immediate: true })
+onBeforeUnmount(() => dockObserver?.disconnect())
 </script>
 
 <template>
   <div class="board select-board pi-board">
     <!-- 匯出的範圍：標題加整份清單，底下那排按鈕留在框外。 -->
-    <div ref="exportTargetRef" class="pi-sheet">
+    <div ref="exportTargetRef" class="pi-sheet" :style="{ paddingBottom: `${dockH + 8}px` }">
       <div class="modal-title pi-title">{{ t('productInfo.title') }}</div>
+
+      <!-- 生效中的條件寫在匯出範圍內。截圖傳給別人時，「這是篩過的清單」必須跟著
+           那張圖走 —— 不然收到的人會把它當成全部的商品。 -->
+      <div v-if="filtering" class="pi-active">
+        <span class="pi-active-label">{{ t('productInfo.searchActive') }}</span>
+        <ChipIcon v-for="ja in activeSingles" :key="`a${ja}`" :types="[ja]" :size="1.125" />
+        <ChipIcon v-if="activeDual" :types="activeDual.split('+')" :size="1.125" />
+      </div>
+
       <p v-if="!productParts.length" class="pi-empty">{{ t('productInfo.empty') }}</p>
+      <p v-else-if="!visibleParts.length" class="pi-empty">{{ t('productInfo.searchEmpty') }}</p>
 
       <template v-for="g in groups" :key="g.key">
         <h3 class="pi-group">{{ t(`productInfo.category.${g.key}`) }}</h3>
@@ -179,11 +272,70 @@ async function exportImage() {
       </template>
     </div>
 
-    <div class="pi-foot">
-      <button class="btn secondary" @click="emit('back')">{{ t('common.back') }}</button>
-      <button class="btn secondary" :disabled="exporting" @click="exportImage">
-        {{ exporting ? t('productInfo.exporting') : t('productInfo.exportImage') }}
-      </button>
+    <div ref="dockRef" class="pi-dock">
+      <!-- 面板開在畫面下緣，不是頁首：按鈕在這裡，面板就該長在這裡。開在上面的話，
+           在手機上點完按鈕還要先往回捲才看得到自己打開了什麼。 -->
+      <div v-if="showSearch" class="pi-search">
+        <div class="pi-srow">
+          <span class="pi-slabel">{{ t('productInfo.part.single') }}</span>
+          <span class="pi-schips">
+            <button
+              v-for="ja in ALL_TYPES"
+              :key="`s${ja}`"
+              type="button"
+              class="pi-pick"
+              :class="{ on: pickSingles.includes(ja) }"
+              :aria-pressed="pickSingles.includes(ja)"
+              @click="toggleSingle(ja)"
+            ><ChipIcon :types="[ja]" :size="1.25" /></button>
+          </span>
+        </div>
+
+        <div class="pi-srow">
+          <span class="pi-slabel">{{ t('productInfo.part.dual') }}</span>
+          <span class="pi-sdual">
+            <span v-for="slot in ['a', 'b']" :key="slot" class="pi-schips">
+              <em class="pi-sslot">{{ slot === 'a' ? '1' : '2' }}</em>
+              <button
+                v-for="ja in ALL_TYPES"
+                :key="`${slot}${ja}`"
+                type="button"
+                class="pi-pick"
+                :class="{ on: (slot === 'a' ? pickDualA : pickDualB) === ja }"
+                :aria-pressed="(slot === 'a' ? pickDualA : pickDualB) === ja"
+                @click="pickDual(slot, ja)"
+              ><ChipIcon :types="[ja]" :size="1.25" /></button>
+            </span>
+            <span v-if="dualKey" class="pi-spreview">
+              <span class="pi-sarrow">→</span>
+              <ChipIcon :types="dualKey.split('+')" :size="1.5" />
+            </span>
+          </span>
+        </div>
+
+        <div class="pi-shint">
+          {{ dualHalfPicked ? t('productInfo.searchDualBoth') : t('productInfo.searchAnd') }}
+        </div>
+
+        <div class="pi-sfoot">
+          <button class="btn" :disabled="!canSearch" @click="runSearch">
+            {{ t('productInfo.searchRun') }}
+          </button>
+          <button v-if="filtering" class="btn secondary" @click="clearSearch">
+            {{ t('productInfo.searchClear') }}
+          </button>
+        </div>
+      </div>
+
+      <div class="pi-foot">
+        <button class="btn secondary" @click="emit('back')">{{ t('common.back') }}</button>
+        <button class="btn secondary" :disabled="exporting" @click="exportImage">
+          {{ exporting ? t('productInfo.exporting') : t('productInfo.exportImage') }}
+        </button>
+        <button class="btn secondary" :class="{ on: showSearch }" @click="showSearch = !showSearch">
+          {{ t('productInfo.searchChip') }}
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -200,10 +352,30 @@ async function exportImage() {
 .pi-sheet {
   width: 100%;
   max-width: 34rem;
-  /* 底下那排是懸浮的，會蓋住最後一列 —— 留出它的高度，不然捲到底時最後一盒被壓在
-     按鈕底下，而那正是會被誤認成「清單就到這裡」的位置。 */
-  padding: 0 0.625rem 3rem;
+  /* 下緣留白由 dockH 帶（見 script）—— 懸浮的那排會蓋住最後一列，而它的高度會隨
+     搜尋面板開合變動，寫死的數字只能對其中一種狀態。 */
+  padding: 0 0.625rem;
   background: var(--bg);
+}
+
+/* 生效中的篩選條件。在匯出範圍內，所以截圖會帶著它。 */
+.pi-active {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.3125rem 0.5rem;
+  margin-bottom: 0.25rem;
+  background: rgba(174, 255, 62, 0.14);
+  border: 0.0625rem solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.pi-active-label {
+  font-size: 0.5625rem;
+  font-weight: 800;
+  color: var(--sub);
+  letter-spacing: 0.0625rem;
 }
 
 .pi-group {
@@ -315,19 +487,125 @@ async function exportImage() {
 /* 懸浮在畫面下緣，不是躺在清單的尾巴。這一頁是可以捲很久的 —— 返回要是跟著內容捲
    走，想離開就得先捲到底。
    自己帶底色：底下是會動的內容，半透明的話字會疊在圖示上。 */
-.pi-foot {
+.pi-dock {
   position: sticky;
   bottom: 0;
   z-index: 2;
   width: 100%;
   margin-top: auto;
+  flex-shrink: 0;
+  background: var(--bg);
+  border-top: 0.0625rem solid var(--line);
+}
+
+.pi-foot {
+  width: 100%;
   padding: 0.5rem 0 calc(0.75rem + env(safe-area-inset-bottom, 0px));
   display: flex;
   justify-content: center;
   gap: 0.375rem;
   flex-wrap: wrap;
-  flex-shrink: 0;
-  background: var(--bg);
+}
+
+/* 搜尋面板。自己捲：九個型別 ×3 排在窄螢幕上會比半個畫面還高，而底下的搜尋鍵不能
+   被擠出視窗外 —— 那是整個面板唯一一定要按得到的東西。 */
+.pi-search {
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 0.5rem 0.625rem 0;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+/* 左邊是分類、右邊是選項 —— 跟上面那張清單同一種欄位骨架，讀起來才像同一頁。 */
+.pi-srow {
+  display: grid;
+  grid-template-columns: 4.25rem 1fr;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3125rem 0;
   border-top: 0.0625rem solid var(--line);
+}
+
+.pi-srow:first-child { border-top: 0; }
+
+.pi-slabel {
+  font-size: 0.5625rem;
+  font-weight: 800;
+  color: var(--sub);
+  line-height: 1.3;
+}
+
+.pi-schips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.1875rem;
+}
+
+.pi-sdual { display: flex; flex-direction: column; gap: 0.25rem; }
+
+/* 兩個獨立的選擇器要看得出是兩排，所以各自帶一個序號。 */
+.pi-sslot {
+  width: 0.75rem;
+  font-size: 0.5625rem;
+  font-weight: 800;
+  font-style: normal;
+  color: var(--sub);
+  flex-shrink: 0;
+}
+
+.pi-spreview { display: flex; align-items: center; gap: 0.25rem; padding-left: 0.75rem; }
+.pi-sarrow { font-size: 0.6875rem; font-weight: 800; color: var(--sub); }
+
+/* 晶片本身就是按鈕。外框是唯一的選取記號 —— 晶片的顏色已經被型別佔用了，再拿顏色
+   表示「選中」會跟型別搶同一個管道。 */
+.pi-pick {
+  display: block;
+  padding: 0.0625rem;
+  border: 0.125rem solid transparent;
+  border-radius: 0.375rem;
+  background: none;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.pi-pick.on { border-color: #AEFF3E; background: rgba(174, 255, 62, 0.2); }
+.pi-pick:focus-visible { outline: 0.125rem solid var(--ink); outline-offset: 0.0625rem; }
+
+.pi-shint {
+  font-size: 0.5625rem;
+  font-weight: 700;
+  color: var(--sub);
+  line-height: 1.5;
+  padding: 0.25rem 0 0;
+}
+
+.pi-sfoot {
+  display: flex;
+  justify-content: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+  padding: 0.375rem 0 0.125rem;
+}
+
+/* 條件還沒湊齊時，搜尋鍵要看起來按不下去。全站的 .btn 沒有 :disabled 樣式，不自己
+   加的話，一顆停用的主要按鈕會跟可按的長得一模一樣 —— 按下去沒反應，而畫面沒說為
+   什麼（說明在上面那行 .pi-shint）。 */
+.pi-sfoot .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  box-shadow: none;
+}
+
+.pi-sfoot .btn:disabled:active { transform: none; }
+
+/* 開著的時候按鈕自己要說出來，不然面板關掉之後沒有任何東西記得它存在過。
+   .btn.secondary 是 border: none，所以只改 border-color 不會有任何效果 —— 要整條
+   border 重新宣告。 */
+.pi-foot .btn.on {
+  border: 0.125rem solid #AEFF3E;
+  padding: calc(0.75rem - 0.125rem) calc(1.25rem - 0.125rem);
 }
 </style>

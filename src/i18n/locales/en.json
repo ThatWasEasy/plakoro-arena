@@ -149,7 +149,7 @@
     "diceBuilder": "Dice Assembly Sim",
     "storeInfo": "Stores",
     "themeCards": "Theme Cards",
-    "productInfo": "Products",
+    "productInfo": "Chips",
     "priceLog": "Market",
     "tournament": "Tournament Scheduler",
     "tierList": "Move value ranking",
@@ -455,7 +455,7 @@
     "newMatch": "New match"
   },
   "productInfo": {
-    "title": "Products",
+    "title": "Chips",
     "empty": "No product data yet.",
     "releaseUnknown": "TBA",
     "releaseMonth": "Out {month}",
@@ -478,7 +478,14 @@
     "colHalves": "Halves",
     "colChips": "Chips",
     "exportImage": "Export image",
-    "exporting": "Exporting…"
+    "exporting": "Exporting…",
+    "searchChip": "Find chips",
+    "searchRun": "Search",
+    "searchClear": "Clear filters",
+    "searchActive": "Filtered by",
+    "searchEmpty": "No product matches all of these.",
+    "searchAnd": "Lists products that have every condition at once.",
+    "searchDualBoth": "A square chip needs both types picked to count as a condition."
   },
   "diceBuilder": {
     "title": "Dice Assembly Simulator",

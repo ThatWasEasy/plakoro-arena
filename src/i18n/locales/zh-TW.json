@@ -149,7 +149,7 @@
     "diceBuilder": "模擬組骰",
     "storeInfo": "店家資訊",
     "themeCards": "主題卡",
-    "productInfo": "產品資訊",
+    "productInfo": "晶片資訊",
     "priceLog": "交易市場",
     "tournament": "賽程編排",
     "tierList": "招式期望排行",
@@ -455,7 +455,7 @@
     "newMatch": "開新的一場"
   },
   "productInfo": {
-    "title": "產品資訊",
+    "title": "晶片資訊",
     "empty": "還沒有商品資料。",
     "releaseUnknown": "未定",
     "releaseMonth": "{month} 上市",
@@ -478,7 +478,14 @@
     "colHalves": "蓋子",
     "colChips": "晶片",
     "exportImage": "匯出圖片",
-    "exporting": "匯出中…"
+    "exporting": "匯出中…",
+    "searchChip": "搜尋晶片",
+    "searchRun": "搜尋",
+    "searchClear": "清除搜尋條件",
+    "searchActive": "篩選條件",
+    "searchEmpty": "沒有同時符合這些條件的商品。",
+    "searchAnd": "列出同時具備所有條件的商品。",
+    "searchDualBoth": "雙晶片要選滿兩個屬性才算一個條件。"
   },
   "diceBuilder": {
     "title": "模擬組骰",

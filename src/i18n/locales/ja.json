@@ -149,7 +149,7 @@
     "diceBuilder": "ダイス組立シミュレーター",
     "storeInfo": "店舗情報",
     "themeCards": "テーマカード",
-    "productInfo": "商品情報",
+    "productInfo": "チップ情報",
     "priceLog": "取引マーケット",
     "tournament": "トーナメント編成",
     "tierList": "技期待値ランキング",
@@ -455,7 +455,7 @@
     "newMatch": "次の試合へ"
   },
   "productInfo": {
-    "title": "商品情報",
+    "title": "チップ情報",
     "empty": "商品データがまだありません。",
     "releaseUnknown": "未定",
     "releaseMonth": "{month} 発売",
@@ -478,7 +478,14 @@
     "colHalves": "半球",
     "colChips": "チップ",
     "exportImage": "画像を書き出す",
-    "exporting": "書き出し中…"
+    "exporting": "書き出し中…",
+    "searchChip": "チップ検索",
+    "searchRun": "検索",
+    "searchClear": "条件をクリア",
+    "searchActive": "絞り込み",
+    "searchEmpty": "すべての条件を満たす商品はありません。",
+    "searchAnd": "すべての条件を同時に満たす商品を表示します。",
+    "searchDualBoth": "角チップは2タイプとも選ぶと条件になります。"
   },
   "diceBuilder": {
     "title": "ダイス組立シミュレーター",
