@@ -28,7 +28,7 @@ function isValidDie(die) {
 // 機率表要窮舉的組合數會爆開。
 function isValidSet(set) {
   return set &&
-    Array.isArray(set.dice) && set.dice.length >= 1 && set.dice.length <= 6 && set.dice.every(isValidDie) &&
+    Array.isArray(set.dice) && set.dice.length >= 1 && set.dice.length <= 7 && set.dice.every(isValidDie) &&
     Array.isArray(set.sameAsDie1) && set.sameAsDie1.length === set.dice.length - 1
 }
 

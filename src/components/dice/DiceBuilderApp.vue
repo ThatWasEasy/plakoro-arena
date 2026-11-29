@@ -46,7 +46,7 @@ const DEFAULT_DICE = 3
 
 // 上限。機率表要窮舉每一顆骰的每一面，六面 ^ 顆數，所以這不是畫面擠不擠的問題，是第
 // 七顆開始整張表要算 28 萬種組合、按下去會卡住。
-const MAX_DICE = 6
+const MAX_DICE = 7
 
 function newDiceSet() {
   return {
@@ -494,26 +494,45 @@ if (props.openOdds) {
   showMoveOdds.value = true
 }
 
-function sortByChipOrder(types) {
-  return [...types].sort((a, b) => CHIP_TYPES.indexOf(a) - CHIP_TYPES.indexOf(b))
-}
 
 // 窮舉每一顆骰的每一面。原本是三層迴圈寫死三顆，改成遞迴 —— 顆數現在是玩家可以改
 // 的，而「這一組有幾顆」不該是程式碼裡的巢狀深度。
 function combosForDice(dice) {
   const byKey = new Map()
   if (dice.length === 0) return byKey
-  const walk = (i, carried) => {
-    if (i === dice.length) {
-      const types = sortByChipOrder(carried)
-      const key = types.join(',')
-      if (!byKey.has(key)) byKey.set(key, { types, count: 0 })
-      byKey.get(key).count += 1
-      return
+
+  // 一顆一顆併進去，狀態是「每種能量各幾個」的計數向量 —— 不是「第幾顆丟到第幾面」
+  // 的路徑。兩條擲法只要集齊的能量一樣，在這裡就是同一個狀態，當場合併而不是各自走
+  // 到底再去歸類。
+  //
+  // 差別在成本跟著什麼走。窮舉是 6^n 條路徑，跟玩家配了什麼無關：七顆全純草只有 36
+  // 種結果，照樣要走完 279,936 條。這一版的成本跟相異結果數成正比，而玩家配骰是有
+  // 目的的 —— 常見的配置本來就只會長出幾十到幾百種結果。
+  let states = new Map([['', { counts: new Array(CHIP_TYPES.length).fill(0), ways: 1 }]])
+  for (const die of dice) {
+    // 每顆只查一次面，而不是在每條路徑上重查。
+    const faces = ALL_FACE_KEYS.map(faceKey => faceTypes(die, faceKey).map(ty => CHIP_TYPES.indexOf(ty)))
+    const next = new Map()
+    for (const { counts, ways } of states.values()) {
+      for (const face of faces) {
+        const merged = counts.slice()
+        for (const i of face) merged[i] += 1
+        const key = merged.join(',')
+        const hit = next.get(key)
+        if (hit) hit.ways += ways
+        else next.set(key, { counts: merged, ways })
+      }
     }
-    for (const faceKey of ALL_FACE_KEYS) walk(i + 1, [...carried, ...faceTypes(dice[i], faceKey)])
+    states = next
   }
-  walk(0, [])
+
+  // 攤回型別陣列。照 CHIP_TYPES 的順序展開，等同於原本那次 sortByChipOrder，所以
+  // 外面拿到的 key 與排列順序跟舊版逐字相同。
+  states.forEach(({ counts, ways }) => {
+    const types = []
+    counts.forEach((n, i) => { for (let k = 0; k < n; k++) types.push(CHIP_TYPES[i]) })
+    byKey.set(types.join(','), { types, count: ways })
+  })
   return byKey
 }
 
