@@ -152,59 +152,50 @@ const WATERMARK_NOTICE = '來源為 plakoro.tw，轉載挪用禁止移除資料�
 const WATERMARK_ANGLE = -Math.PI / 9
 
 /**
- * 一塊可以無縫平鋪的浮水印磚。
+ * 把浮水印直接畫在拍好的畫布上。
  *
- * 每個錨點都把同一串字畫九次（上下左右各偏一個磚身），所以跨過磚邊的那一截一定會在
- * 對邊補回來 —— 否則平鋪的接縫會連成一條一條的斷線，比沒有浮水印還難看。
+ * 一開始是在複本裡疊一層 `position:absolute` 的 div 當浮水印，而那個做法會壞掉：絕對
+ * 定位要有一個定位過的祖先，所以它得把被拍的那個元素改成 `position:relative`，而那一行
+ * 就換掉了元素內部所有絕對定位子元素的定位基準。原本定在版面外、拍不到的東西，於是被
+ * 拉進了畫面裡 —— 模擬組骰匯出來的圖上，凹槽那一欄每顆骰子旁邊都多出兩團灰色色塊。
+ *
+ * 畫在畫布上就完全沒有這個問題：不碰 DOM、不經過 html2canvas 的 CSS 實作，而且是在輸出
+ * 解析度上畫的，字比先前用背景圖平鋪時更銳利。
  */
-function watermarkTile(label, ink, basePx) {
-  const fontPx = Math.max(9, Math.round(basePx * 0.6))
-  const font = `700 ${fontPx}px "Hiragino Sans","Noto Sans TC",sans-serif`
-
-  const probe = document.createElement('canvas').getContext('2d')
-  probe.font = font
-  const textW = probe.measureText(label).width
-
-  // 磚要比字大得多。字距太近的時候，傾斜的字串會在磚內互相交疊，密到整張圖像蓋了一層
-  // 網 —— 匯出圖存在的意義是讓人轉發，浮水印重到沒人想轉就等於自己把宣傳管道關掉。
-  const w = Math.ceil(textW + fontPx * 13)
-  const h = Math.ceil(fontPx * 10)
-  const canvas = document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
+function stampWatermark(canvas, label, ink) {
   const ctx = canvas.getContext('2d')
-  ctx.font = font
+  // 字級跟著輸出寬度走。匯出的圖從兩千多到三千多像素寬都有，固定字級在大圖上會細得
+  // 看不見、在小圖上又會糊成一片。
+  const fontPx = Math.max(12, Math.round(canvas.width / 130))
+  ctx.save()
+  ctx.font = `700 ${fontPx}px "Hiragino Sans","Noto Sans TC",sans-serif`
   ctx.fillStyle = ink
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  for (const [ax, ay] of [[w * 0.25, h * 0.25], [w * 0.75, h * 0.75]]) {
-    for (const dx of [-w, 0, w]) {
-      for (const dy of [-h, 0, h]) {
-        ctx.save()
-        ctx.translate(ax + dx, ay + dy)
-        ctx.rotate(WATERMARK_ANGLE)
-        ctx.fillText(label, 0, 0)
-        ctx.restore()
-      }
+
+  // 間距從「這串字斜著放之後實際佔掉多大」算出來，不是寫死的倍數。
+  //
+  // 關鍵在高度：一串字轉了之後佔掉的垂直空間遠比字高本身大（長度 × sin(角度)），行距
+  // 讓不過去的話上下兩行就會疊在一起糊成一團 —— 那不是浮水印，是雜訊。寫死倍數會在
+  // 玩家代號長度一變、或換個語言之後又失準，算出來的不會。
+  const textW = ctx.measureText(label).width
+  const spanX = Math.abs(textW * Math.cos(WATERMARK_ANGLE))
+  const spanY = Math.abs(textW * Math.sin(WATERMARK_ANGLE)) + fontPx
+  const stepX = spanX + fontPx * 4
+  const stepY = spanY * 1.2
+  let row = 0
+  for (let y = -stepY; y < canvas.height + stepY; y += stepY, row += 1) {
+    // 隔行錯開半格，不然每一欄會對齊成一條直線，看起來像版面的一部分而不是浮水印
+    const offset = (row % 2) * stepX / 2
+    for (let x = -stepX + offset; x < canvas.width + stepX; x += stepX) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(WATERMARK_ANGLE)
+      ctx.fillText(label, 0, 0)
+      ctx.restore()
     }
   }
-  return { url: canvas.toDataURL('image/png'), w, h }
-}
-
-// 蓋在複本的最上層。放在 appendCredit 之後，這樣 height:100% 連那條 credit 一起蓋到 ——
-// 不然「把浮水印連同 credit 一起裁掉」又變回一刀的事。
-function appendWatermark(doc, root, tile) {
-  const pos = root.style.position || getComputedStyle(root).position
-  if (!pos || pos === 'static') root.style.position = 'relative'
-  const layer = doc.createElement('div')
-  layer.setAttribute('style', [
-    'position:absolute', 'top:0', 'left:0', 'width:100%', 'height:100%',
-    'pointer-events:none',
-    `background-image:url(${tile.url})`,
-    `background-size:${tile.w}px ${tile.h}px`,
-    'background-repeat:repeat'
-  ].join(';'))
-  root.appendChild(layer)
+  ctx.restore()
 }
 
 // ── PNG metadata ────────────────────────────────────────────────────────────
@@ -415,9 +406,6 @@ export async function exportElementAsPng(el, filename, opts = {}) {
 
   const marked = shouldMark()
   const serial = marked ? exportSerial() : null
-  const tile = marked
-    ? watermarkTile(`${WATERMARK_NOTICE}　${serial}`, inkFor(el, background), rootPx())
-    : null
   const canvas = await html2canvas(el, {
     backgroundColor: background,
     scale: normalisedScale(scale),
@@ -432,10 +420,12 @@ export async function exportElementAsPng(el, filename, opts = {}) {
       if (hide) doc.querySelectorAll(hide).forEach(n => n.remove())
       if (onclone) onclone(doc, root)
       appendCredit(doc, root, qrSrc, rootPx())
-      // 最後才蓋，這樣它的 height:100% 量到的是「內容 + credit」的完整高度。
-      if (tile) appendWatermark(doc, root, tile)
     }
   })
+
+  // 拍完才蓋，所以連底下那條 credit 一起蓋到 —— 不然「把浮水印連同 credit 一起裁掉」
+  // 又變回一刀的事。
+  if (marked) stampWatermark(canvas, `${WATERMARK_NOTICE}　${serial}`, inkFor(el, background))
 
   const raw = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
   if (!raw) return false
