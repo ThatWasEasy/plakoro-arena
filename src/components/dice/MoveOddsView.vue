@@ -278,12 +278,20 @@ function oddsText(payable, total) {
 // 進化骰出進化面是 2/3，上半部直接印它。下半部的角色骰不跟它相乘：卡面寫明「進化骰
 // 失敗也同樣進行」，那一條是獨立的 1/6。
 const EVOLVE_DIE_ODDS = { payable: 2, total: 3 }
-function wazaEvolveDie(mv) {
+
+// 期望效益這一欄則整格留白。這張卡換掉的是整隻角色 —— 新的 HP、新的招式表、外加一個
+// 自己的回合 —— 那個價值不在「這一張招值多少」這個模型裡，暫時也不打算放進來。
+//
+// 不印 0.0 是因為引擎的 NOTE_UNKNOWN 在這個畫面上沒有對應的標籤（NOTE_LABEL_KEYS
+// 沒有 unknown 這一條），印出來就是一個不會自己喊話的零，看起來跟「算過了，不值錢」
+// 完全一樣。一槓至少分得出「沒算」和「算出來是零」。
+const NOT_SCORED = '—'
+function isEvolveCard(mv) {
   return mv.effectType === 'SPECIAL_EVOLVE'
 }
 
-function successText(moveOdds, charaOddsList, evolveDie) {
-  const parts = [evolveDie
+function successText(moveOdds, charaOddsList, evolveCard) {
+  const parts = [evolveCard
     ? oddsText(EVOLVE_DIE_ODDS.payable, EVOLVE_DIE_ODDS.total)
     : oddsText(moveOdds.payable, moveOdds.total)]
   charaOddsList.forEach(charaOdds => {
@@ -423,7 +431,7 @@ const moveRows = computed(() => {
       // 角色骰自己的面數，與能量骰無關 —— 每一組骰、每一階骰數都是同一份，聯合機率在
       // 要印的時候才跟當下那組成功率相乘。
       charaOddsList: mv.chara.map(ce => charaEffectOdds(ce.orientations)),
-      wazaEvolveDie: wazaEvolveDie(mv)
+      isEvolveCard: isEvolveCard(mv)
     }
   })
   // 並排的兩組骰只能有一個順序，照哪一組由玩家挑（預設 A，比較本來就是以它為基準）。
@@ -722,13 +730,13 @@ async function exportImage() {
                   <span style="font-size:0.5625rem; font-weight:800; color:var(--sub); flex-shrink:0;">{{ t('diceBuilder.moveOdds.successRate') }}</span>
                   <!-- the move's own success rate, joined with one more figure per character-die
                        effect it has (joint with that effect actually landing too) -->
-                  <span :style="{ fontSize: '0.8125rem', fontWeight: 900, whiteSpace: showCounts ? 'normal' : 'nowrap', color: o.payable === 0 ? 'var(--line)' : 'var(--ink)' }">{{ successText(row.odds[si], row.charaOddsList, row.wazaEvolveDie) }}</span>
+                  <span :style="{ fontSize: '0.8125rem', fontWeight: 900, whiteSpace: showCounts ? 'normal' : 'nowrap', color: o.payable === 0 ? 'var(--line)' : 'var(--ink)' }">{{ successText(row.odds[si], row.charaOddsList, row.isEvolveCard) }}</span>
                 </div>
 
                 <!-- the headline figure: what the move is worth per cast -->
                 <div style="display:flex; align-items:baseline; gap:0.25rem; min-width:0;">
                   <span style="font-size:0.5625rem; font-weight:800; color:var(--sub); flex-shrink:0;">{{ t('diceBuilder.moveOdds.expectedValue') }}</span>
-                  <span :style="{ fontSize: '0.8125rem', fontWeight: 900, whiteSpace: 'nowrap', color: row.evs[si].ev === 0 ? 'var(--line)' : 'var(--ink)' }">{{ evText(row.evs[si].ev) }}</span>
+                  <span :style="{ fontSize: '0.8125rem', fontWeight: 900, whiteSpace: 'nowrap', color: row.isEvolveCard || row.evs[si].ev === 0 ? 'var(--line)' : 'var(--ink)' }">{{ row.isEvolveCard ? NOT_SCORED : evText(row.evs[si].ev) }}</span>
                 </div>
               </div>
             </div>
@@ -741,9 +749,9 @@ async function exportImage() {
                 <template v-for="(result, si) in step.perSet" :key="si">
                   <span v-if="hasCompare" class="odds-ramp-set">{{ setLabels[si] }}</span>
                   <span :class="['odds-ramp-pct', { nil: result.odds.payable === 0 }]">
-                    {{ successText(result.odds, row.charaOddsList, row.wazaEvolveDie) }}
+                    {{ successText(result.odds, row.charaOddsList, row.isEvolveCard) }}
                   </span>
-                  <span :class="['odds-ramp-ev', { nil: clean(result.ev) === 0 }]">{{ evText(result.ev) }}</span>
+                  <span :class="['odds-ramp-ev', { nil: row.isEvolveCard || clean(result.ev) === 0 }]">{{ row.isEvolveCard ? NOT_SCORED : evText(result.ev) }}</span>
                 </template>
               </div>
             </div>
