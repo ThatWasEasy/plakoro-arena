@@ -272,8 +272,20 @@ function oddsText(payable, total) {
 // 吃的是一組機率而不是一整列，因為骰子階梯要用同一份寫法把每一階都印成這個樣子 ——
 // 階梯只印招式本身的成功率的話，「多帶一顆骰幫了多少」只回答得了一半：卡片下半部那
 // 幾條角色骰效果，才是多數招式真正在等的東西。
-function successText(moveOdds, charaOddsList) {
-  const parts = [oddsText(moveOdds.payable, moveOdds.total)]
+// 進化チャンス！ 那一類：招式本身的成敗不看能量，看進化骰。能量費用是空的，所以
+// payable === total，照能量那條路印就會變成「成功率 100%」—— 那不是算出來的。
+//
+// 進化骰出進化面是 2/3，上半部直接印它。下半部的角色骰不跟它相乘：卡面寫明「進化骰
+// 失敗也同樣進行」，那一條是獨立的 1/6。
+const EVOLVE_DIE_ODDS = { payable: 2, total: 3 }
+function wazaEvolveDie(mv) {
+  return mv.effectType === 'SPECIAL_EVOLVE'
+}
+
+function successText(moveOdds, charaOddsList, evolveDie) {
+  const parts = [evolveDie
+    ? oddsText(EVOLVE_DIE_ODDS.payable, EVOLVE_DIE_ODDS.total)
+    : oddsText(moveOdds.payable, moveOdds.total)]
   charaOddsList.forEach(charaOdds => {
     const j = jointOdds(moveOdds, charaOdds)
     parts.push(oddsText(j.payable, j.total))
@@ -410,7 +422,8 @@ const moveRows = computed(() => {
       noteKeys: noteKinds.map(kind => NOTE_LABEL_KEYS[kind]).filter(Boolean),
       // 角色骰自己的面數，與能量骰無關 —— 每一組骰、每一階骰數都是同一份，聯合機率在
       // 要印的時候才跟當下那組成功率相乘。
-      charaOddsList: mv.chara.map(ce => charaEffectOdds(ce.orientations))
+      charaOddsList: mv.chara.map(ce => charaEffectOdds(ce.orientations)),
+      wazaEvolveDie: wazaEvolveDie(mv)
     }
   })
   // 並排的兩組骰只能有一個順序，照哪一組由玩家挑（預設 A，比較本來就是以它為基準）。
@@ -709,7 +722,7 @@ async function exportImage() {
                   <span style="font-size:0.5625rem; font-weight:800; color:var(--sub); flex-shrink:0;">{{ t('diceBuilder.moveOdds.successRate') }}</span>
                   <!-- the move's own success rate, joined with one more figure per character-die
                        effect it has (joint with that effect actually landing too) -->
-                  <span :style="{ fontSize: '0.8125rem', fontWeight: 900, whiteSpace: showCounts ? 'normal' : 'nowrap', color: o.payable === 0 ? 'var(--line)' : 'var(--ink)' }">{{ successText(row.odds[si], row.charaOddsList) }}</span>
+                  <span :style="{ fontSize: '0.8125rem', fontWeight: 900, whiteSpace: showCounts ? 'normal' : 'nowrap', color: o.payable === 0 ? 'var(--line)' : 'var(--ink)' }">{{ successText(row.odds[si], row.charaOddsList, row.wazaEvolveDie) }}</span>
                 </div>
 
                 <!-- the headline figure: what the move is worth per cast -->
@@ -728,7 +741,7 @@ async function exportImage() {
                 <template v-for="(result, si) in step.perSet" :key="si">
                   <span v-if="hasCompare" class="odds-ramp-set">{{ setLabels[si] }}</span>
                   <span :class="['odds-ramp-pct', { nil: result.odds.payable === 0 }]">
-                    {{ successText(result.odds, row.charaOddsList) }}
+                    {{ successText(result.odds, row.charaOddsList, row.wazaEvolveDie) }}
                   </span>
                   <span :class="['odds-ramp-ev', { nil: clean(result.ev) === 0 }]">{{ evText(result.ev) }}</span>
                 </template>
