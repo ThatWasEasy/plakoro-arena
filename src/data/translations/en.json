@@ -146,7 +146,8 @@
     },
     "STW06-003": {
       "name": "Barrier",
-      "effect": "On the opponent's next turn, damage taken by this Pokémon is reduced by 20."
+      "effect": "On the opponent's next turn, damage taken by this Pokémon is reduced by 20.",
+      "chara_effect1": "Reduce the damage taken by 30 more."
     },
     "STW04-007": {
       "name": "Iron Tail",
@@ -967,7 +968,7 @@
     },
     "ESW01-008": {
       "name": "Synthesis",
-      "waza_effect": "This Pokémon recovers 20 HP.",
+      "effect": "This Pokémon recovers 20 HP.",
       "chara_effect1": "Recover 40 more."
     },
     "ESW01-009": {
@@ -1056,7 +1057,7 @@
     },
     "ESW03-008": {
       "name": "Double Launcher",
-      "waza_effect": "This move rolls the character die twice in total.",
+      "effect": "This move rolls the character die twice in total.",
       "chara_effect1": "Deal 50 more damage for each successful character die on this move."
     },
     "ESW03-009": {
@@ -1073,32 +1074,32 @@
     },
     "ESW01-012": {
       "name": "Evolution Chance!",
-      "waza_effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
+      "effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
       "chara_effect1": "Take another turn. (Even if the evolution die fails.)"
     },
     "ESW01-013": {
       "name": "Evolution Chance!",
-      "waza_effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
+      "effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
       "chara_effect1": "Take another turn. (Even if the evolution die fails.)"
     },
     "ESW02-012": {
       "name": "Evolution Chance!",
-      "waza_effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
+      "effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
       "chara_effect1": "Take another turn. (Even if the evolution die fails.)"
     },
     "ESW02-013": {
       "name": "Evolution Chance!",
-      "waza_effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
+      "effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
       "chara_effect1": "Take another turn. (Even if the evolution die fails.)"
     },
     "ESW03-012": {
       "name": "Evolution Chance!",
-      "waza_effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
+      "effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
       "chara_effect1": "Take another turn. (Even if the evolution die fails.)"
     },
     "ESW03-013": {
       "name": "Evolution Chance!",
-      "waza_effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
+      "effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
       "chara_effect1": "Take another turn. (Even if the evolution die fails.)"
     }
   }

@@ -236,6 +236,21 @@ describe.each(CHARA.map(c => [String(c.name).trim(), c]))('%s', (name, chara) =>
         const entry = table.waza[id]
         expect(entry, `${id} missing from ${loc}`).toBeTruthy()
         expect(entry.name, `${id} has no name in ${loc}`).toBeTruthy()
+
+        // localizedMoves() 只讀這幾個鍵。多打一個欄位名（例如把招式說明寫成
+        // `waza_effect` 而不是 `effect`）不會壞掉、不會報錯，只是整條翻譯安靜地不生效，
+        // 畫面照樣印日文 —— 這一行就是為了讓那種寫法當場紅起來。
+        const KNOWN = ['name', 'effect', 'chara_effect1', 'chara_effect2', 'chara_effect3']
+        const unknown = Object.keys(entry).filter(k => !KNOWN.includes(k))
+        expect(unknown, `${id} 在 ${loc} 有讀不到的翻譯欄位`).toEqual([])
+
+        // 卡面上印了字，就得有譯文。少一條不會壞掉，只會留一段日文在中文介面裡。
+        const needed = [['effect', w.waza_effect]]
+        for (let i = 1; i <= 3; i++) needed.push([`chara_effect${i}`, w[`chara_effect${i}`]])
+        needed.forEach(([key, source]) => {
+          if (!String(source || '').trim()) return
+          expect(String(entry[key] || '').trim(), `${id} 的 ${key} 在 ${loc} 沒有譯文`).toBeTruthy()
+        })
       })
     })
   })
