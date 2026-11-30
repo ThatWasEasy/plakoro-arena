@@ -1,9 +1,12 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { shouldMark, exportSerial, canExport } from './exportImage'
 import { setCurrentPlayer } from './currentPlayer'
-import { ADMIN_PLAYER_CODE } from './adminSession'
+import { ADMIN_PLAYER_CODE, setAdminMode } from './adminSession'
 
-afterEach(() => setCurrentPlayer(null))
+afterEach(() => {
+  setCurrentPlayer(null)
+  setAdminMode(false)
+})
 
 describe('匯出圖片的身分與編號', () => {
   it('訪客不能匯出', () => {
@@ -22,10 +25,20 @@ describe('匯出圖片的身分與編號', () => {
     expect(exportSerial()).toBe('P000123')
   })
 
-  it('只有管理員不蓋浮水印', () => {
+  it('一般玩家一律蓋浮水印，連管理員模式開著也一樣', () => {
     setCurrentPlayer({ code: 'P000123', name: '測試' })
-    expect(shouldMark(), '一般玩家要蓋').toBe(true)
+    expect(shouldMark()).toBe(true)
+    // 管理員模式的勾只有管理員帳號按得到，但就算狀態被設起來，一般帳號還是要蓋
+    setAdminMode(true)
+    expect(shouldMark(), '非管理員帳號不該因為這個旗標就不蓋').toBe(true)
+  })
+
+  // 不蓋是一個要刻意做的動作：管理員模式每次重新載入都是關的，所以預設狀態下管理員
+  // 匯出的圖跟一般會員完全一樣 —— 既不會忘了自己沒蓋，也讓管理員測得到會員看到的結果。
+  it('只有管理員帳號而且勾了管理員模式才不蓋', () => {
     setCurrentPlayer({ code: ADMIN_PLAYER_CODE, name: '管理員' })
-    expect(shouldMark(), '管理員不蓋').toBe(false)
+    expect(shouldMark(), '沒勾的時候要比照一般會員').toBe(true)
+    setAdminMode(true)
+    expect(shouldMark(), '勾了才不蓋').toBe(false)
   })
 })

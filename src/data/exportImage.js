@@ -9,7 +9,7 @@ import html2canvas from 'html2canvas'
 import { asset } from './assetPath'
 import { computed, ref } from 'vue'
 import { currentIdentity, isSignedIn } from './currentPlayer'
-import { isAdminAccount } from './adminSession'
+import { isAdminMode } from './adminSession'
 
 // Fetched once per page load and cached. An export is a deliberate, occasional action, so
 // paying for the read on the first one is fine; paying for it on every one is not.
@@ -119,10 +119,15 @@ function inkFor(el, fallback) {
 // 管理員匯出的是官方素材 —— 公告圖、社群貼文、手冊插圖 —— 那些本來就是我們自己要發
 // 出去的東西，蓋上編號只會擋到自己。其他人匯出的一律蓋。
 //
+// 看的是 isAdminMode（管理員模式那個勾）而不是 isAdminAccount（這個帳號是不是管理員）。
+// 兩個理由：管理員模式每次重新載入都是關的，所以「不蓋」變成一個要刻意做的動作，不會
+// 哪天忘了自己沒蓋就把乾淨的圖發出去；而且勾不勾就能切換，管理員自己測得到一般會員
+// 看到的結果，不必登出換帳號。
+//
 // 分出來是為了測得到。這個判斷錯一邊是「管理員的圖被蓋髒」，錯另一邊是「所有人的圖
 // 都沒浮水印」，而後者不會有任何人察覺 —— 圖看起來完全正常，只是保護沒了。
 export function shouldMark() {
-  return !isAdminAccount.value
+  return !isAdminMode.value
 }
 
 // ── 誰可以匯出 ──────────────────────────────────────────────────────────────
