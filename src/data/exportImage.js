@@ -7,6 +7,8 @@
 // therefore written once.
 import html2canvas from 'html2canvas'
 import { asset } from './assetPath'
+import { currentIdentity } from './currentPlayer'
+import { isAdminAccount } from './adminSession'
 
 // Fetched once per page load and cached. An export is a deliberate, occasional action, so
 // paying for the read on the first one is fine; paying for it on every one is not.
@@ -64,6 +66,190 @@ function enlargeDamage(root) {
     n.style.setProperty('transform-origin', '100% 50%', 'important')
     n.style.setProperty('transform', `scale(${DMG_SCALE})`, 'important')
   })
+}
+
+// ── 浮水印與出處 ────────────────────────────────────────────────────────────
+//
+// 底下那條 credit 是「署名」，不是「浮水印」：它在內容下面、自成一條，任何看圖軟體
+// 裁掉最底部那一塊就沒了，而且裁完看不出痕跡。實際上也真的被這樣用過 —— 匯出的圖被
+// 拿走、裁掉出處、換成別人的東西。
+//
+// 所以再加一層斜向平鋪，蓋在內容本體上。重點不是好看的署名，是讓「裁掉浮水印」等於
+// 「裁掉內容」：要把字去掉就得連表格一起去掉，那張圖也就不完整了。
+//
+// 誠實的限度：淡浮水印現在的修圖工具消得掉，重畫一張更是完全擋不住。它買到的是成本
+// 和證據，不是防護。真正的證據在資料本身（例如主／副屬性是本站自己算的，官方沒公布過）。
+
+// 每一張匯出圖的編號。登入者蓋玩家代號 —— 外流的時候查得出是誰匯出的；訪客蓋一組
+// 當次隨機碼，認不出人，但同一組編號出現在兩張圖上就代表它們來自同一次匯出。
+//
+// 隨機碼刻意不存進 localStorage：存了就成了一組跨造訪追蹤同一台瀏覽器的識別碼，那是
+// 隱私權政策要另外交代的東西，而它買到的追溯力又很有限。
+const SERIAL_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
+export function exportSerial() {
+  const code = currentIdentity.value.code
+  if (code) return code
+  const bytes = new Uint8Array(6)
+  crypto.getRandomValues(bytes)
+  return 'G-' + [...bytes].map(b => SERIAL_ALPHABET[b % SERIAL_ALPHABET.length]).join('')
+}
+
+// 浮水印的顏色得看它蓋在什麼底色上 —— 同一個淡灰在白底上剛好，在深色模式的底上會整個
+// 消失。讀被拍的那個元素自己的底色來決定要用深墨還是淺墨。
+function luminanceOf(color) {
+  const rgb = /rgba?\(([^)]+)\)/.exec(color)
+  let r, g, b
+  if (rgb) {
+    const parts = rgb[1].split(',').map(v => parseFloat(v))
+    // 完全透明代表這個元素沒有自己的底，交給呼叫端給的 background 判斷
+    if (parts.length > 3 && parts[3] === 0) return null
+    ;[r, g, b] = parts
+  } else {
+    const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color).trim())
+    if (!hex) return null
+    const h = hex[1].length === 3 ? [...hex[1]].map(c => c + c).join('') : hex[1]
+    r = parseInt(h.slice(0, 2), 16); g = parseInt(h.slice(2, 4), 16); b = parseInt(h.slice(4, 6), 16)
+  }
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+}
+
+function inkFor(el, fallback) {
+  let lum = luminanceOf(getComputedStyle(el).backgroundColor)
+  if (lum === null) lum = luminanceOf(fallback)
+  // 判斷不出來就當淺底 —— 匯出的預設底色是白的
+  return (lum === null || lum > 0.5) ? 'rgba(0,0,0,0.055)' : 'rgba(255,255,255,0.075)'
+}
+
+// 管理員匯出的是官方素材 —— 公告圖、社群貼文、手冊插圖 —— 那些本來就是我們自己要發
+// 出去的東西，蓋上編號只會擋到自己。其他人匯出的一律蓋。
+//
+// 分出來是為了測得到。這個判斷錯一邊是「管理員的圖被蓋髒」，錯另一邊是「所有人的圖
+// 都沒浮水印」，而後者不會有任何人察覺 —— 圖看起來完全正常，只是保護沒了。
+export function shouldMark() {
+  return !isAdminAccount.value
+}
+
+const WATERMARK_ANGLE = -Math.PI / 9
+
+/**
+ * 一塊可以無縫平鋪的浮水印磚。
+ *
+ * 每個錨點都把同一串字畫九次（上下左右各偏一個磚身），所以跨過磚邊的那一截一定會在
+ * 對邊補回來 —— 否則平鋪的接縫會連成一條一條的斷線，比沒有浮水印還難看。
+ */
+function watermarkTile(label, ink, basePx) {
+  const fontPx = Math.max(9, Math.round(basePx * 0.6))
+  const font = `700 ${fontPx}px "Hiragino Sans","Noto Sans TC",sans-serif`
+
+  const probe = document.createElement('canvas').getContext('2d')
+  probe.font = font
+  const textW = probe.measureText(label).width
+
+  // 磚要比字大得多。字距太近的時候，傾斜的字串會在磚內互相交疊，密到整張圖像蓋了一層
+  // 網 —— 匯出圖存在的意義是讓人轉發，浮水印重到沒人想轉就等於自己把宣傳管道關掉。
+  const w = Math.ceil(textW + fontPx * 13)
+  const h = Math.ceil(fontPx * 10)
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')
+  ctx.font = font
+  ctx.fillStyle = ink
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  for (const [ax, ay] of [[w * 0.25, h * 0.25], [w * 0.75, h * 0.75]]) {
+    for (const dx of [-w, 0, w]) {
+      for (const dy of [-h, 0, h]) {
+        ctx.save()
+        ctx.translate(ax + dx, ay + dy)
+        ctx.rotate(WATERMARK_ANGLE)
+        ctx.fillText(label, 0, 0)
+        ctx.restore()
+      }
+    }
+  }
+  return { url: canvas.toDataURL('image/png'), w, h }
+}
+
+// 蓋在複本的最上層。放在 appendCredit 之後，這樣 height:100% 連那條 credit 一起蓋到 ——
+// 不然「把浮水印連同 credit 一起裁掉」又變回一刀的事。
+function appendWatermark(doc, root, tile) {
+  const pos = root.style.position || getComputedStyle(root).position
+  if (!pos || pos === 'static') root.style.position = 'relative'
+  const layer = doc.createElement('div')
+  layer.setAttribute('style', [
+    'position:absolute', 'top:0', 'left:0', 'width:100%', 'height:100%',
+    'pointer-events:none',
+    `background-image:url(${tile.url})`,
+    `background-size:${tile.w}px ${tile.h}px`,
+    'background-repeat:repeat'
+  ].join(';'))
+  root.appendChild(layer)
+}
+
+// ── PNG metadata ────────────────────────────────────────────────────────────
+//
+// 看圖看不到，`exiftool` 之類的一驗就出來。它不防任何人 —— 重新存一次 JPEG 或螢幕截圖
+// 就沒了 —— 它是存證用的：真要申訴的時候，「這個檔是某年某月某日從 plakoro.tw 匯出的，
+// 編號是這組」是一句硬話。
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256)
+  for (let n = 0; n < 256; n++) {
+    let c = n
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1)
+    table[n] = c >>> 0
+  }
+  return table
+})()
+
+function crc32(bytes) {
+  let c = 0xFFFFFFFF
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8)
+  return (c ^ 0xFFFFFFFF) >>> 0
+}
+
+// tEXt 的規格是 Latin-1，塞中文會變成壞掉的位元組。這幾行本來就寫成英文，這裡只是
+// 把漏網的非 ASCII 擋掉，免得整個 chunk 變成不合法的 PNG。
+function ascii(value) {
+  return String(value).replace(/[^\x20-\x7E]/g, '')
+}
+
+function textChunk(keyword, text) {
+  const body = new TextEncoder().encode(`${ascii(keyword)}\0${ascii(text)}`)
+  const chunk = new Uint8Array(12 + body.length)
+  const view = new DataView(chunk.buffer)
+  view.setUint32(0, body.length)
+  chunk.set([0x74, 0x45, 0x58, 0x74], 4) // 'tEXt'
+  chunk.set(body, 8)
+  view.setUint32(8 + body.length, crc32(chunk.subarray(4, 8 + body.length)))
+  return chunk
+}
+
+/**
+ * 把幾段 tEXt 插進 PNG 的 IHDR 後面。
+ *
+ * 插入點用讀的而不是寫死 33：IHDR 的長度欄位就在固定位置，讀它比假設 canvas 永遠產出
+ * 同一種標頭安全，而且讀錯了會當場壞掉，不會變成一個看起來正常的壞檔。
+ */
+async function withPngText(blob, fields) {
+  try {
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    const ihdrLength = new DataView(bytes.buffer, bytes.byteOffset).getUint32(8)
+    const at = 8 + 12 + ihdrLength
+    const chunks = Object.entries(fields)
+      .filter(([, v]) => v)
+      .map(([k, v]) => textChunk(k, v))
+    const extra = chunks.reduce((n, c) => n + c.length, 0)
+    const out = new Uint8Array(bytes.length + extra)
+    out.set(bytes.subarray(0, at), 0)
+    let at2 = at
+    for (const chunk of chunks) { out.set(chunk, at2); at2 += chunk.length }
+    out.set(bytes.subarray(at), at2)
+    return new Blob([out], { type: 'image/png' })
+  } catch {
+    // metadata 是加分項，不該為了它讓整張圖匯不出來
+    return blob
+  }
 }
 
 const CREDIT_LINES = ['此資料來自 PLAKORO ARENA 工具，', '最新資訊請參考 PLAKORO TAIWAN 社群。']
@@ -198,6 +384,12 @@ export async function exportElementAsPng(el, filename, opts = {}) {
 
   // Resolved before the capture starts, so the clone has no network round trip to lose.
   const qrSrc = await dataUrl(QR_PATH)
+
+  const marked = shouldMark()
+  const serial = marked ? exportSerial() : null
+  const tile = marked
+    ? watermarkTile(`plakoro.tw  ${serial}`, inkFor(el, background), rootPx())
+    : null
   const canvas = await html2canvas(el, {
     backgroundColor: background,
     scale: normalisedScale(scale),
@@ -212,11 +404,23 @@ export async function exportElementAsPng(el, filename, opts = {}) {
       if (hide) doc.querySelectorAll(hide).forEach(n => n.remove())
       if (onclone) onclone(doc, root)
       appendCredit(doc, root, qrSrc, rootPx())
+      // 最後才蓋，這樣它的 height:100% 量到的是「內容 + credit」的完整高度。
+      if (tile) appendWatermark(doc, root, tile)
     }
   })
 
-  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
-  if (!blob) return false
+  const raw = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
+  if (!raw) return false
+  const blob = await withPngText(raw, {
+    Title: 'PLAKORO ARENA export',
+    Author: 'PLAKORO ARENA (plakoro.tw)',
+    Copyright: `(c) ${new Date().getFullYear()} PLAKORO ARENA / plakoro.tw. All rights reserved. `
+      + 'Removing the attribution, or redistributing this image as your own work, is prohibited.',
+    Source: 'https://plakoro.tw/',
+    Software: 'PLAKORO ARENA',
+    'Creation Time': new Date().toISOString(),
+    Comment: serial ? `Export id ${serial}` : 'Exported by the site operator'
+  })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
