@@ -33,12 +33,22 @@ const selectedCharacter = computed(() =>
 // How many times each die gets rolled. Some game rules let a player roll a die more than
 // once, and it's the player's own call how many times each one goes — not just an on/off
 // switch — so this is a per-die count, defaulting to 1 each (i.e. today's normal roll).
-const diceCounts = ref([1, 1, 1])
+// 每一顆骰要擲幾次。長度跟著骰組走，不是寫死三格 —— 骰組的顆數是玩家可以改的，而
+// 這份陣列短了的話，多出來的那幾顆 counts[i] 是 undefined，expandDiceByCounts 的迴圈
+// 一次都不跑：骰子明明組了五顆，機率卻是照三顆算的，而畫面上沒有任何地方會說。
+const diceCounts = ref([])
+const diceSlots = computed(() => props.sets.reduce((m, s) => Math.max(m, s.dice.length), 0))
+watch(diceSlots, n => {
+  const cur = diceCounts.value
+  // 既有的次數留著，新長出來的預設擲一次。
+  diceCounts.value = Array.from({ length: n }, (_, i) => (cur[i] === undefined ? 1 : cur[i]))
+}, { immediate: true })
+
 const activeCount = computed(() => diceCounts.value.reduce((a, b) => a + b, 0))
 
 // Each extra roll multiplies the outcome space by 6 (enumerateRolls is 6^n), so the per-die
-// and total caps keep worst case (all 3 dice at MAX_PER_DIE) at 6^9 ≈ 10M — comfortably fast
-// for a single synchronous pass, even doubled for a 2-set comparison.
+// and total caps keep the worst case at 6^9 ≈ 10M — comfortably fast for a single synchronous
+// pass, even doubled for a 2-set comparison.
 const MAX_PER_DIE = 4
 const MAX_TOTAL = 9
 
@@ -61,7 +71,10 @@ const hasCompare = computed(() => props.sets.length > 1)
 function expandDiceByCounts(dice, counts) {
   const expanded = []
   dice.forEach((die, i) => {
-    for (let n = 0; n < counts[i]; n++) expanded.push(die)
+    // counts 短於 dice 時預設擲一次，而不是悄悄把那顆骰當成不存在。上面的 watch 已經
+    // 讓兩者等長，這裡是最後一道保險 —— 這個 bug 的症狀是一個看起來很正常的機率。
+    const n = counts[i] === undefined ? 1 : counts[i]
+    for (let k = 0; k < n; k++) expanded.push(die)
   })
   return expanded
 }
