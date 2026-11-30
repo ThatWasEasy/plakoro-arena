@@ -18,10 +18,12 @@ const orderedMoveIds = computed(() => {
   const tempChar = modal.value.tempChar
   const hist = loadMoveHistory()
   const saved = hist[tempChar.id]
-  const historySet = (Array.isArray(saved) && saved.length === 4 && saved.every(mid => tempChar.moves.includes(mid)))
+  // battleMoves 而不是 moves：還不能上場的卡（目前是「進化チャンス！」）不列進選招。
+  const pool = tempChar.battleMoves || tempChar.moves
+  const historySet = (Array.isArray(saved) && saved.length === 4 && saved.every(mid => pool.includes(mid)))
     ? new Set(saved)
     : null
-  return historySet ? [...saved, ...tempChar.moves.filter(mid => !historySet.has(mid))] : tempChar.moves
+  return historySet ? [...saved, ...pool.filter(mid => !historySet.has(mid))] : pool
 })
 
 function orderOf(mid) {

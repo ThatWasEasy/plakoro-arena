@@ -102,6 +102,11 @@ wazaRaw.forEach(w => {
     effect: w.waza_effect || "",
     effectType: w.waza_effect_type || "",
     effectValue: parseInt(w.waza_effect_value, 10) || 0,
+    // 這一招能不能帶上場。跟角色的 battleReady 同一種 opt-out：沒寫就是能帶。
+    //
+    // 為了進化セット 的「進化チャンス！」而存在 —— 它要第三顆骰與中途換角色，引擎都
+    // 還沒有。卡照樣進資料、查得到、翻譯也有，只是選招畫面不列它。
+    battleReady: w.battle_ready !== false,
     chara
   }
 })
@@ -125,7 +130,11 @@ const CHARACTERS_BASE = charaRaw.map(c => {
     // 只存相對路徑，網址留到 localizedCharacters 裡才用 asset() 組 —— 在這裡組的話
     // 低流量模式的開關會被定死在模組載入的那一刻，之後切換不會生效。
     imagePath: `image/CHARA/${name}.jpg`,
+    // 兩份清單，用途不同：`moves` 是這隻角色印出來的全部招式（機率表、排行、查卡都要
+    // 看得到），`battleMoves` 是真的能帶上場的那些。跟角色層級的 battleReady 同一個
+    // 原則 —— 不能玩的卡仍然是一張大家想查的卡。
     moves: charaMoves,
+    battleMoves: charaMoves.filter(id => MOVES_BASE[id] && MOVES_BASE[id].battleReady !== false),
     // Whether this one can be taken into a battle yet. Opt-out, so a card is playable unless
     // its row says otherwise — a new card is never silently benched by its absence.
     //
@@ -189,12 +198,13 @@ function localizedCharacters(locale) {
 
    認不出前綴的歸到 other 而不是丟掉。分組是為了好找，不是為了篩選，一張卡不該因為
    命名規則以後變了就從選角畫面消失。 */
-const CHARACTER_GROUP_ORDER = ['starter', 'expedition', 'other']
+const CHARACTER_GROUP_ORDER = ['starter', 'expedition', 'evolution', 'other']
 
 function groupOf(id) {
   const prefix = String(id || '').trim().slice(0, 3).toUpperCase()
   if (prefix === 'STC') return 'starter'
   if (prefix === 'EBC') return 'expedition'
+  if (prefix === 'ESC') return 'evolution'
   return 'other'
 }
 

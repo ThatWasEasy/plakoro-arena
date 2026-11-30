@@ -245,6 +245,21 @@ function applyEffect(eff, state, env) {
     return
   }
 
+  // 同一個形狀，結果進回血或減傷而不是傷害（進化セット 01 ブロッサムトルネード、
+  // 03 げきりゅうシェルター）。數的是「付得出這張招的那些擲法裡，該屬性平均幾顆」，
+  // 跟 DAMAGE_EXTRA_ENE 共用 payingTypeMean —— 條件機率要一致，不然同一擲會被算成
+  // 兩種不同的能量分布。
+  const healEne = /^HEAL_SELF_ENE_(.+)$/.exec(type)
+  if (healEne) {
+    addHeal(state, env.payingTypeMean(healEne[1]) * value, env, type)
+    return
+  }
+  const reduceEne = /^MOD_REDUCE_TAKEN_ENE_(.+)$/.exec(type)
+  if (reduceEne) {
+    addDefensive(state, env.payingTypeMean(reduceEne[1]) * value, env, type)
+    return
+  }
+
   // Pinning a character die to a chosen face isn't in the table, so it stays a known zero.
   if (/^FIX_CHARADICE/.test(type)) {
     addTempo(state, type, value, env)
@@ -348,6 +363,17 @@ function applyEffect(eff, state, env) {
     // 控制效果不受影響 —— 卡面也沒說它們會一起消失。
     case 'SPECIAL_MOVE_FAILS':
       state.damage = 0
+      break
+    // 進化セットの「進化チャンス！」。進化サイコロ與中途換角色都不在這個模型裡 ——
+    // 換掉的角色有不同的 HP、不同的招式表，而這支函式算的是「這一張招值多少」，
+    // 答不出「換一隻角色值多少」。
+    //
+    // 記 NOTE_UNKNOWN 而不是 NOTE_UNSUPPORTED：後者的意思是「沒人處理，數字默默歪了」，
+    // 會被 roster 的測試擋下來；這裡是「處理了，而且知道自己答不出來」。畫面照樣把它
+    // 標成不可評估，不會給一個看起來很正常的零。
+    case 'SPECIAL_EVOLVE':
+    case 'SPECIAL_EXTRA_TURN':
+      addNote(state, type, NOTE_UNKNOWN)
       break
     // Weakness is out of the model entirely, so suppressing it is already the default.
     case 'SPECIAL_IGNORE_WEAKNESS':

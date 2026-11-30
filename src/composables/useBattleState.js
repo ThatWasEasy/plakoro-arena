@@ -158,7 +158,9 @@ export function useBattleState(movesRef) {
   function openMoveSelect(key, char) {
     const hist = loadMoveHistory()
     const saved = hist[char.id]
-    const validSaved = Array.isArray(saved) && saved.length === 4 && saved.every(mid => char.moves.includes(mid))
+    // battleMoves：舊存檔可能記著一張後來被收起來的卡，那份紀錄要整組作廢而不是帶進場。
+    const validSaved = Array.isArray(saved) && saved.length === 4 &&
+      saved.every(mid => (char.battleMoves || char.moves).includes(mid))
     state.modals[key] = { type: "move", playerKey: key, tempChar: char, tempMoves: validSaved ? [...saved] : [] }
   }
 

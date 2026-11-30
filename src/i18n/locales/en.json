@@ -60,6 +60,7 @@
     "group": {
       "starter": "Starter",
       "expedition": "Expedition",
+      "evolution": "Evolution",
       "other": "Other"
     },
     "empty": "No Pokémon available to choose. Please check that characters are registered in the database.",

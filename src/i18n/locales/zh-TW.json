@@ -60,6 +60,7 @@
     "group": {
       "starter": "預組",
       "expedition": "探險",
+      "evolution": "進化",
       "other": "其他"
     },
     "empty": "沒有可選擇的寶可夢，請確認資料庫中已登錄角色資料。",

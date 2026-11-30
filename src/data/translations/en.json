@@ -68,6 +68,24 @@
     },
     "EBC02-006": {
       "name": "Chansey"
+    },
+    "ESC01-002": {
+      "name": "Ivysaur"
+    },
+    "ESC01-003": {
+      "name": "Venusaur"
+    },
+    "ESC02-002": {
+      "name": "Charmeleon"
+    },
+    "ESC02-003": {
+      "name": "Charizard"
+    },
+    "ESC03-002": {
+      "name": "Wartortle"
+    },
+    "ESC03-003": {
+      "name": "Blastoise"
     }
   },
   "waza": {
@@ -918,6 +936,170 @@
       "name": "Flamethrower",
       "chara_effect1": "Adds 30 damage.",
       "chara_effect2": "On your next turn, roll 1 fewer energy dice."
+    },
+    "ESW01-001": {
+      "name": "Scratch At",
+      "chara_effect1": "Deal 10 more damage."
+    },
+    "ESW01-002": {
+      "name": "Petit Drain",
+      "chara_effect1": "This Pokémon recovers 20 HP."
+    },
+    "ESW01-003": {
+      "name": "Seed Bomb",
+      "chara_effect1": "Deal 30 more damage."
+    },
+    "ESW01-004": {
+      "name": "Leaf Tackle",
+      "chara_effect1": "Deal 20 more damage."
+    },
+    "ESW01-005": {
+      "name": "Sleep Powder",
+      "chara_effect1": "On the opponent's next turn, if their move's character die shows face-down, left or right, that move fails."
+    },
+    "ESW01-006": {
+      "name": "Mega Drain",
+      "chara_effect1": "This Pokémon recovers 50 HP."
+    },
+    "ESW01-007": {
+      "name": "Power Drain",
+      "chara_effect1": "On the opponent's next turn, they roll 2 fewer energy dice."
+    },
+    "ESW01-008": {
+      "name": "Synthesis",
+      "waza_effect": "This Pokémon recovers 20 HP.",
+      "chara_effect1": "Recover 40 more."
+    },
+    "ESW01-009": {
+      "name": "Leaf Storm",
+      "chara_effect1": "Deal 50 more damage."
+    },
+    "ESW01-010": {
+      "name": "Blossom Tornado",
+      "chara_effect1": "This Pokémon recovers 10 HP for each Grass energy rolled."
+    },
+    "ESW01-011": {
+      "name": "Poison Whip",
+      "chara_effect1": "Choose one of the opponent's moves. They cannot use it on their next turn."
+    },
+    "ESW02-001": {
+      "name": "Scorch",
+      "chara_effect1": "Deal 20 more damage."
+    },
+    "ESW02-002": {
+      "name": "Fire Claw",
+      "chara_effect1": "Deal 20 more damage."
+    },
+    "ESW02-003": {
+      "name": "Heat Tackle",
+      "chara_effect1": "Deal 40 more damage."
+    },
+    "ESW02-004": {
+      "name": "Fire Breath",
+      "chara_effect1": "Deal 40 more damage."
+    },
+    "ESW02-005": {
+      "name": "Hot Smokescreen",
+      "chara_effect1": "On the opponent's next turn, if their move's character die shows upside-down or face-down, that move fails."
+    },
+    "ESW02-006": {
+      "name": "Flare Tail",
+      "chara_effect1": "Deal 30 more damage."
+    },
+    "ESW02-007": {
+      "name": "Flame Accel",
+      "chara_effect1": "On your next turn, you roll 2 more energy dice."
+    },
+    "ESW02-008": {
+      "name": "Flame Wing",
+      "chara_effect1": "Deal 40 more damage."
+    },
+    "ESW02-009": {
+      "name": "Flare Storm",
+      "chara_effect1": "Deal 10 more damage for each Fire energy rolled."
+    },
+    "ESW02-010": {
+      "name": "Blast Burn",
+      "chara_effect1": "Deal 100 more damage."
+    },
+    "ESW02-011": {
+      "name": "Thunder Punch",
+      "chara_effect1": "Deal 30 more damage."
+    },
+    "ESW03-001": {
+      "name": "Water Splash",
+      "chara_effect1": "Deal 10 more damage."
+    },
+    "ESW03-002": {
+      "name": "Shell Tackle",
+      "chara_effect1": "On the opponent's next turn, this Pokémon takes 10 less damage."
+    },
+    "ESW03-003": {
+      "name": "Spin Attack",
+      "chara_effect1": "Deal 20 more damage."
+    },
+    "ESW03-004": {
+      "name": "Splash",
+      "chara_effect1": "Deal 30 more damage."
+    },
+    "ESW03-005": {
+      "name": "Shell Press",
+      "chara_effect1": "On the opponent's next turn, this Pokémon takes 30 less damage."
+    },
+    "ESW03-006": {
+      "name": "Aqua Tail",
+      "chara_effect1": "Deal 30 more damage."
+    },
+    "ESW03-007": {
+      "name": "Shell Strike",
+      "chara_effect1": "On the opponent's next turn, this Pokémon takes 30 less damage."
+    },
+    "ESW03-008": {
+      "name": "Double Launcher",
+      "waza_effect": "This move rolls the character die twice in total.",
+      "chara_effect1": "Deal 50 more damage for each successful character die on this move."
+    },
+    "ESW03-009": {
+      "name": "Hydro Anger",
+      "chara_effect1": "If this Pokémon has 50 HP or less left, deal 80 more damage."
+    },
+    "ESW03-010": {
+      "name": "Torrent Shelter",
+      "chara_effect1": "On the opponent's next turn, this Pokémon takes 10 less damage for each Water energy rolled by this move."
+    },
+    "ESW03-011": {
+      "name": "Focus Blast",
+      "chara_effect1": "Deal 20 more damage."
+    },
+    "ESW01-012": {
+      "name": "Evolution Chance!",
+      "waza_effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
+      "chara_effect1": "Take another turn. (Even if the evolution die fails.)"
+    },
+    "ESW01-013": {
+      "name": "Evolution Chance!",
+      "waza_effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
+      "chara_effect1": "Take another turn. (Even if the evolution die fails.)"
+    },
+    "ESW02-012": {
+      "name": "Evolution Chance!",
+      "waza_effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
+      "chara_effect1": "Take another turn. (Even if the evolution die fails.)"
+    },
+    "ESW02-013": {
+      "name": "Evolution Chance!",
+      "waza_effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
+      "chara_effect1": "Take another turn. (Even if the evolution die fails.)"
+    },
+    "ESW03-012": {
+      "name": "Evolution Chance!",
+      "waza_effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
+      "chara_effect1": "Take another turn. (Even if the evolution die fails.)"
+    },
+    "ESW03-013": {
+      "name": "Evolution Chance!",
+      "waza_effect": "Roll the evolution die and the character die together. On an evolution face, this Pokémon evolves and gains 30 HP.",
+      "chara_effect1": "Take another turn. (Even if the evolution die fails.)"
     }
   }
 }

@@ -106,8 +106,20 @@ describe.each(CHARA.map(c => [String(c.name).trim(), c]))('%s', (name, chara) =>
 
   describe.each(moves.map(w => [`${w.waza_name} (${w.id})`, w]))('%s', (_label, w) => {
     it('is typed and priced with real energy', () => {
-      expect(ENERGY).toContain(w.waza_type)
       const cost = String(w.waza_energy || '').split(',').map(s => s.trim()).filter(Boolean)
+      // 進化セットの「進化チャンス！」不是攻擊招：它擲的是進化サイコロ，沒有能量費用，
+      // 屬性也不是九種能量之一。官方把 evolution 的圖示放在 type_icon/ 底下，跟 grass、
+      // fire 同一層，所以資料裡也給它一個屬性「進化」—— ICON 與背景圖因此走既有的
+      // `${type}` 規則，不必為它特例一條路徑。
+      //
+      // 放寬成「無費用的非能量屬性」整組一起看，而不是各自放寬：只缺其中一個的卡不存在，
+      // 真的出現就是資料打錯了，那還是該紅。
+      if (w.waza_type === '進化') {
+        expect(cost.length, `${w.id} 進化卡不該有能量費用`).toBe(0)
+        expect(w.waza_damage || 0, `${w.id} 進化卡不該有傷害`).toBe(0)
+        return
+      }
+      expect(ENERGY).toContain(w.waza_type)
       expect(cost.length).toBeGreaterThan(0)
       cost.forEach(c => expect(ENERGY).toContain(c))
     })

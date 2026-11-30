@@ -132,6 +132,26 @@ function applyOneEffect(eff, ctx, answer) {
     ctx.multi = null
     return null
   }
+  // 「エネコロで出た〔くさ〕エネルギーの数1個につき、HPを10回復」/「…-10する」。
+  //
+  // 跟 DAMAGE_EXTRA_ENE_<energy> 是同一個形狀 —— 數這一擲裡某種能量有幾顆，乘上一個
+  // 固定值 —— 只是結果一個進傷害、一個進回血、一個進減傷。沿用同一個 'eneCount' 問句，
+  // 所以 app 不必為了它們多做一種提示。
+  const healEne = /^HEAL_SELF_ENE_(.+)$/.exec(eff.type)
+  if (healEne) {
+    if (answer === undefined) return { kind: 'eneCount', effectValue: eff.value, countedType: healEne[1] }
+    ctx.dmgToSelf -= answer * eff.value
+    return null
+  }
+  const reduceEne = /^MOD_REDUCE_TAKEN_ENE_(.+)$/.exec(eff.type)
+  if (reduceEne) {
+    if (answer === undefined) return { kind: 'eneCount', effectValue: eff.value, countedType: reduceEne[1] }
+    if (answer > 0) {
+      plantMod(ctx.mover, { step: STEP.DAMAGE, kind: 'damageDelta', delta: answer * eff.value, from: ctx.mv.name })
+    }
+    return null
+  }
+
   const hpLowMatch = /^DAMAGE_EXTRA_(\d+)HP_LOW$/.exec(eff.type)
   if (hpLowMatch) {
     const n = parseInt(hpLowMatch[1], 10)
@@ -393,6 +413,19 @@ function applyOneEffect(eff, ctx, answer) {
     case "SPECIAL_PICK_ENEMY_WAZA":
       // The one of the four the app can actually enforce: it owns the move-select screen.
       plantMod(ctx.opp, { step: STEP.MOVE_SELECT, kind: 'pickedByOpponent', from: ctx.mv.name, notice: 'pickEnemyWaza' })
+      return null
+    // 進化セット 01–03 的「進化チャンス！」。它要第三顆骰（進化サイコロ）與中途把角色
+    // 換成下一階，兩件事引擎都還沒有 —— 這不是補一個 handler 能解決的，所以先只種一個
+    // 記號讓畫面說得出「這裡要擲進化骰」，狀態不動。
+    //
+    // 帶這兩個效果的卡在資料裡是 battle_ready: false，正常玩不到；留著這兩個 case 是為了
+    // 讓「沒有 handler」與「有 handler 但還沒實作機制」分得開 —— 前者會被 roster 的測試
+    // 擋下來，後者是刻意的。
+    case "SPECIAL_EVOLVE":
+      plantMod(ctx.mover, { step: STEP.DICE_ROLL, kind: 'evolve', hpBonus: eff.value, from: ctx.mv.name, notice: 'evolve' })
+      return null
+    case "SPECIAL_EXTRA_TURN":
+      plantMod(ctx.mover, { step: STEP.MOVE_SELECT, kind: 'extraTurn', n: eff.value, from: ctx.mv.name, notice: 'extraTurn' })
       return null
     case "SPECIAL_SWAP_CHIP":
       plantMod(ctx.mover, { step: STEP.DICE_ROLL, kind: 'swapChip', n: eff.value, from: ctx.mv.name, notice: 'swapChip' })

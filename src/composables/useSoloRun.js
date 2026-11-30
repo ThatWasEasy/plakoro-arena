@@ -107,7 +107,7 @@ export function useSoloRun(charactersRef, movesRef) {
 
   function startingAffordableMoveIds(character) {
     const maxCost = maxAffordableCostForTier(1)
-    return character.moves.filter(id => {
+    return (character.battleMoves || character.moves).filter(id => {
       const mv = movesRef.value[id]
       return mv && mv.cost.length > 0 && mv.cost.length <= maxCost
     })
