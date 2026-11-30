@@ -27,8 +27,8 @@
     "nextTrack": "Next track",
     "play": "Play",
     "pause": "Pause",
-    "exportNeedsLoginTitle": "Sign in to export",
-    "exportNeedsLoginDesc": "Exported images are stamped with your player code so the source can be identified, so signing in is required.",
+    "exportNeedsLoginTitle": "Members only",
+    "exportNeedsLoginDesc": "This feature requires a registered account.",
     "exportNeedsLoginCta": "Sign in"
   },
   "dataErrors": {

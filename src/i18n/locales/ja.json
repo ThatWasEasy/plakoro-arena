@@ -27,8 +27,8 @@
     "nextTrack": "次の曲",
     "play": "再生",
     "pause": "一時停止",
-    "exportNeedsLoginTitle": "エクスポートにはログインが必要です",
-    "exportNeedsLoginDesc": "書き出した画像には出所を示すためにプレイヤーコードが入ります。そのためログインが必要です。",
+    "exportNeedsLoginTitle": "会員登録が必要です",
+    "exportNeedsLoginDesc": "この機能は会員登録が必要です。",
     "exportNeedsLoginCta": "ログインする"
   },
   "dataErrors": {

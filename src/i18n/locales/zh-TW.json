@@ -27,8 +27,8 @@
     "nextTrack": "下一首",
     "play": "播放",
     "pause": "暫停",
-    "exportNeedsLoginTitle": "需要登入才能匯出",
-    "exportNeedsLoginDesc": "匯出的圖片會標上你的玩家代號，用來辨識出處，所以需要先登入。",
+    "exportNeedsLoginTitle": "需要註冊會員",
+    "exportNeedsLoginDesc": "此功能需要註冊會員。",
     "exportNeedsLoginCta": "前往登入"
   },
   "dataErrors": {
