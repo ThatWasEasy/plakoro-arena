@@ -26,7 +26,10 @@
     "prevTrack": "Previous track",
     "nextTrack": "Next track",
     "play": "Play",
-    "pause": "Pause"
+    "pause": "Pause",
+    "exportNeedsLoginTitle": "Sign in to export",
+    "exportNeedsLoginDesc": "Exported images are stamped with your player code so the source can be identified, so signing in is required.",
+    "exportNeedsLoginCta": "Sign in"
   },
   "dataErrors": {
     "network": "A network error occurred: {message}",

@@ -43,6 +43,7 @@ import AdminSalesApp from './components/admin/AdminSalesApp.vue'
 import AdminNoticeApp from './components/admin/AdminNoticeApp.vue'
 import AdminTickerApp from './components/admin/AdminTickerApp.vue'
 import { isSignedIn } from './data/currentPlayer'
+import { exportBlocked } from './data/exportImage'
 import { tapVersion } from './data/betaMode'
 import { refreshHandbookShop } from './data/handbookTiers'
 import ModeSelect from './components/ModeSelect.vue'
@@ -324,6 +325,24 @@ onBeforeUnmount(uninstallButtonSfx)
           <div class="exit-confirm-actions">
             <button class="btn secondary" @click="showExitConfirm = false">{{ t('common.cancel') }}</button>
             <button class="btn" @click="exitToHome">{{ t('app.backToHome') }}</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 匯出圖片被擋下來的時候的說法。放在這裡而不是七個匯出畫面裡各寫一份 ——
+           擋的判斷在 exportElementAsPng 這個唯一入口，說法也該只有一份。 -->
+      <div
+        v-if="exportBlocked"
+        class="modal-overlay"
+        style="z-index:400; align-items:center;"
+        @click.self="exportBlocked = false"
+      >
+        <div class="exit-confirm-sheet">
+          <div class="exit-confirm-title">{{ t('app.exportNeedsLoginTitle') }}</div>
+          <div class="exit-confirm-desc">{{ t('app.exportNeedsLoginDesc') }}</div>
+          <div class="exit-confirm-actions">
+            <button class="btn secondary" @click="exportBlocked = false">{{ t('common.cancel') }}</button>
+            <button class="btn" @click="exportBlocked = false; openMode('login')">{{ t('app.exportNeedsLoginCta') }}</button>
           </div>
         </div>
       </div>

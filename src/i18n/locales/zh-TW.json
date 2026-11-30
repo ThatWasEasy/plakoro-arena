@@ -26,7 +26,10 @@
     "prevTrack": "上一首",
     "nextTrack": "下一首",
     "play": "播放",
-    "pause": "暫停"
+    "pause": "暫停",
+    "exportNeedsLoginTitle": "需要登入才能匯出",
+    "exportNeedsLoginDesc": "匯出的圖片會標上你的玩家代號，用來辨識出處，所以需要先登入。",
+    "exportNeedsLoginCta": "前往登入"
   },
   "dataErrors": {
     "network": "發生連線錯誤：{message}",

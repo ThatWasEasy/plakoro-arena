@@ -7,7 +7,8 @@
 // therefore written once.
 import html2canvas from 'html2canvas'
 import { asset } from './assetPath'
-import { currentIdentity } from './currentPlayer'
+import { computed, ref } from 'vue'
+import { currentIdentity, isSignedIn } from './currentPlayer'
 import { isAdminAccount } from './adminSession'
 
 // Fetched once per page load and cached. An export is a deliberate, occasional action, so
@@ -80,18 +81,13 @@ function enlargeDamage(root) {
 // 誠實的限度：淡浮水印現在的修圖工具消得掉，重畫一張更是完全擋不住。它買到的是成本
 // 和證據，不是防護。真正的證據在資料本身（例如主／副屬性是本站自己算的，官方沒公布過）。
 
-// 每一張匯出圖的編號。登入者蓋玩家代號 —— 外流的時候查得出是誰匯出的；訪客蓋一組
-// 當次隨機碼，認不出人，但同一組編號出現在兩張圖上就代表它們來自同一次匯出。
+// 每一張匯出圖的編號，就是匯出者的玩家代號 —— 外流的時候查得出是誰。
 //
-// 隨機碼刻意不存進 localStorage：存了就成了一組跨造訪追蹤同一台瀏覽器的識別碼，那是
-// 隱私權政策要另外交代的東西，而它買到的追溯力又很有限。
-const SERIAL_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
+// 這裡一度還有一條訪客用的隨機碼。它沒有用：隨機碼對不到任何人，圖上等於蓋了一串誰也
+// 查不到的字，而「可追溯」正是浮水印存在的理由。既然訪客匯不出圖（見 canExport），
+// 那條路也到不了，留著只會讓人以為真的追得到。
 export function exportSerial() {
-  const code = currentIdentity.value.code
-  if (code) return code
-  const bytes = new Uint8Array(6)
-  crypto.getRandomValues(bytes)
-  return 'G-' + [...bytes].map(b => SERIAL_ALPHABET[b % SERIAL_ALPHABET.length]).join('')
+  return currentIdentity.value.code
 }
 
 // 浮水印的顏色得看它蓋在什麼底色上 —— 同一個淡灰在白底上剛好，在深色模式的底上會整個
@@ -128,6 +124,25 @@ function inkFor(el, fallback) {
 export function shouldMark() {
   return !isAdminAccount.value
 }
+
+// ── 誰可以匯出 ──────────────────────────────────────────────────────────────
+//
+// 訪客不行。理由不是「防下載」—— 畫面就在那裡，螢幕截圖永遠繞得過去 —— 而是編號：
+// 訪客的隨機碼查不到人，等於圖上蓋了一組誰也對不上的字。要讓浮水印真的能用來追查，
+// 匯出的人就得是一個查得到的帳號。
+//
+// 擋在這支函式裡，不是只擋在按鈕上：全站八個匯出按鈕都走這條路，擋在這裡就沒有哪個
+// 畫面會漏掉，之後新增的匯出按鈕也自動被擋。
+export const canExport = computed(() => isSignedIn.value)
+
+// 擋下來的時候要有人說話。這個專案沒有 toast 之類的全域提示，所以用一個 module 層的
+// ref 當訊號，由 App.vue 去畫 —— 比在七個元件裡各寫一份提示少得多，也不會有哪一個
+// 畫面忘了寫。
+export const exportBlocked = ref(false)
+
+// 浮水印上寫的話。它跟底下那條 credit 講同一件事，差別只在這一句裁不掉。
+// 後面接的是匯出者的玩家代號 —— 那是整張圖唯一能追回到人的東西。
+const WATERMARK_NOTICE = '來源為 plakoro.tw，轉載挪用禁止移除資料來源'
 
 const WATERMARK_ANGLE = -Math.PI / 9
 
@@ -252,7 +267,11 @@ async function withPngText(blob, fields) {
   }
 }
 
-const CREDIT_LINES = ['此資料來自 PLAKORO ARENA 工具，', '最新資訊請參考 PLAKORO TAIWAN 社群。']
+const CREDIT_LINES = [
+  '此資料來自 PLAKORO ARENA 工具，',
+  '最新資訊請參考 PLAKORO TAIWAN 社群。',
+  '請勿移除出處來源。'
+]
 const QR_PATH = 'image/line-invite-qrcode.png'
 
 // 2, not 3.
@@ -380,6 +399,10 @@ function appendCredit(doc, target, qrSrc, basePx) {
  */
 export async function exportElementAsPng(el, filename, opts = {}) {
   if (!el) return false
+  if (!canExport.value) {
+    exportBlocked.value = true
+    return false
+  }
   const { background = '#ffffff', scale = DEFAULT_SCALE, hide, onclone } = opts
 
   // Resolved before the capture starts, so the clone has no network round trip to lose.
@@ -388,7 +411,7 @@ export async function exportElementAsPng(el, filename, opts = {}) {
   const marked = shouldMark()
   const serial = marked ? exportSerial() : null
   const tile = marked
-    ? watermarkTile(`plakoro.tw  ${serial}`, inkFor(el, background), rootPx())
+    ? watermarkTile(`${WATERMARK_NOTICE}　${serial}`, inkFor(el, background), rootPx())
     : null
   const canvas = await html2canvas(el, {
     backgroundColor: background,
