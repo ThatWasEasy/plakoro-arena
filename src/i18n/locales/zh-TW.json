@@ -496,7 +496,9 @@
     "searchActive": "篩選條件",
     "searchEmpty": "沒有同時符合這些條件的商品。",
     "searchAnd": "列出同時具備所有條件的商品。",
-    "searchDualBoth": "雙晶片要選滿兩個屬性才算一個條件。"
+    "searchList": "搜尋清單",
+    "searchListEmpty": "還沒加入條件。點上面的晶片加進來。",
+    "searchRemove": "移除這個條件"
   },
   "diceBuilder": {
     "title": "模擬組骰",

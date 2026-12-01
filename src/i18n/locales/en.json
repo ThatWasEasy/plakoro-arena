@@ -496,7 +496,9 @@
     "searchActive": "Filtered by",
     "searchEmpty": "No product matches all of these.",
     "searchAnd": "Lists products that have every condition at once.",
-    "searchDualBoth": "A square chip needs both types picked to count as a condition."
+    "searchList": "Search list",
+    "searchListEmpty": "No conditions yet — tap a chip above to add one.",
+    "searchRemove": "Remove this condition"
   },
   "diceBuilder": {
     "title": "Dice Assembly Simulator",

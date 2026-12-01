@@ -496,7 +496,9 @@
     "searchActive": "絞り込み",
     "searchEmpty": "すべての条件を満たす商品はありません。",
     "searchAnd": "すべての条件を同時に満たす商品を表示します。",
-    "searchDualBoth": "角チップは2タイプとも選ぶと条件になります。"
+    "searchList": "検索リスト",
+    "searchListEmpty": "まだ条件がありません。上のチップを押して追加してください。",
+    "searchRemove": "この条件を外す"
   },
   "diceBuilder": {
     "title": "ダイス組立シミュレーター",
