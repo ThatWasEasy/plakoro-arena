@@ -49,7 +49,9 @@ export const TYPE_CHIP_COLORS = {
   "かくとう": "#EE7300",
   "ちょう": "#CE3A90",
   "ひこう": "#49BDEA",
-  "無色": "#BCACAD"
+  "無色": "#BCACAD",
+  // 進化晶片不是能量，是進化骰的面。色票取自官方商品照（進化セットの K/I ランナー）。
+  "進化": "#00D8C8"
 }
 
 export function typeChipColor(t) {

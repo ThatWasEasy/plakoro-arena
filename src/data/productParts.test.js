@@ -73,3 +73,30 @@ describe('分類順序', () => {
     expect(missing, '這些分類沒排序，會被丟到最後').toEqual([])
   })
 })
+
+// 進化骰放在 evoDie，刻意不混進 halves/single/dual —— 混進去的話組骰規劃器會把進化面
+// 當成可用的能量面拿去湊費用，而那是湊不出來的。
+describe('進化骰', () => {
+  it('六面：兩片蓋＋四片晶片，其中四面進化、兩面空白', () => {
+    const sets = productParts.filter(p => p.evoDie)
+    expect(sets.map(p => p.shortName)).toEqual(['妙蛙花 01', '噴火龍 02', '水箭龜 03'])
+    sets.forEach(p => {
+      const { halves, chips } = p.evoDie
+      expect(sum(halves), `${p.shortName} 進化骰的蓋`).toBe(2)
+      expect(sum(chips), `${p.shortName} 進化骰的晶片`).toBe(4)
+      expect(sum(halves) + sum(chips), `${p.shortName} 的進化骰應該是六面`).toBe(6)
+      // 四面進化、兩面空白 —— 進化成功率 2/3 的來源
+      expect((halves['進化'] || 0) + (chips['進化'] || 0), `${p.shortName} 的進化面`).toBe(4)
+      expect(chips['空白'], `${p.shortName} 的空白面`).toBe(2)
+    })
+  })
+
+  it('進化面沒有混進能量零件裡', () => {
+    productParts.forEach(p => {
+      const energy = [...Object.keys(p.convex), ...Object.keys(p.concave),
+        ...Object.keys(p.single), ...Object.keys(p.dual).flatMap(k => k.split('+'))]
+      expect(energy.filter(t => t === '進化' || t === '空白'),
+        `${p.shortName} 把進化骰的面混進能量零件了`).toEqual([])
+    })
+  })
+})

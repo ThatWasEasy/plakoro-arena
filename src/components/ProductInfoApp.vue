@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { exportElementAsPng } from '../data/exportImage'
+import { typeChipColor } from '../data/constants'
 import { CONCAVE_TYPES, CONVEX_TYPES } from '../game/diceParts'
 import {
   CATEGORY_ORDER, TYPE_TO_ZH, isReleased, productParts, releaseIsMonthOnly
@@ -118,9 +119,15 @@ function pieces(counts, kind) {
   return out
 }
 
-/** 骰蓋。凸在前、凹在後 —— 一顆骰子要一凸一凹，分開看才知道缺的是哪一半。 */
+/**
+ * 骰蓋。凸在前、凹在後 —— 一顆骰子要一凸一凹，分開看才知道缺的是哪一半。
+ *
+ * 進化骰的兩片蓋接在最後。它在資料裡是分開放的（evoDie，不混進 convex/concave），因為
+ * 組骰規劃器不該把進化面當成可以湊費用的能量面；但在「這盒有什麼」的清單上它就是兩片蓋，
+ * 所以這裡接回來。
+ */
 function halves(p) {
-  return [...pieces(p.convex, 'cv'), ...pieces(p.concave, 'cc')]
+  return [...pieces(p.convex, 'cv'), ...pieces(p.concave, 'cc'), ...pieces(p.evoDie?.halves, 'ev')]
 }
 
 /*
@@ -139,6 +146,36 @@ function singles(p) {
 function duals(p) {
   return pieces(p.dual, 'd')
 }
+
+/*
+ * 進化骰插在中間四個槽的晶片。只有進化套組有（兩片蓋走 halves()）。
+ *
+ * 另起一段、而且標了字，是因為它跟上面那些晶片不通用 —— 進化面裝不進エネコロ，エネコロ
+ * 的晶片也裝不上進化骰。混在同一排會被讀成「這盒多給了四片晶片」，那是錯的。
+ *
+ * 空白面分開數，不走 ChipIcon：那個元件是去 image/ICON/ 撈該屬性的圖，而「空白」本來就
+ * 沒有圖可撈，硬塞只會得到一個破圖。它在實物上也真的是一面什麼都沒有的白面，所以就畫成
+ * 一塊空的格子。
+ */
+function evoFaces(p) {
+  const { 空白: _blank, ...marked } = p.evoDie?.chips || {}
+  return pieces(marked, 'e')
+}
+
+function evoBlanks(p) {
+  return p.evoDie?.chips?.['空白'] || 0
+}
+
+function hasEvoDie(p) {
+  return !!p.evoDie
+}
+
+// 空白面在實物上是一塊白底、斜著畫一道進化色的線。顏色從 constants 取，不在樣式表裡
+// 再抄一次 —— 抄第二份的那天，改了其中一邊就會對不起來。
+const blankFace = computed(() => {
+  const c = typeChipColor('進化')
+  return { backgroundImage: `linear-gradient(135deg, transparent 42%, ${c} 42%, ${c} 58%, transparent 58%)` }
+})
 
 /*
  * 少到一眼數得完的時候就不分段。
@@ -264,6 +301,10 @@ onBeforeUnmount(() => dockObserver?.disconnect())
                   :types="c.types"
                   :size="1.375"
                 />
+              </span>
+              <span v-if="hasEvoDie(p)" class="pi-chip-row pi-evo">
+                <ChipIcon v-for="c in evoFaces(p)" :key="c.key" :types="c.types" :size="1.375" />
+                <span v-for="n in evoBlanks(p)" :key="`b${n}`" class="pi-blank" :style="blankFace" />
               </span>
             </span>
           </div>
@@ -472,6 +513,11 @@ onBeforeUnmount(() => dockObserver?.disconnect())
 
 
 
+.pi-evo { align-items: center; gap: 0.1875rem; margin-top: 0.25rem;
+  padding-top: 0.25rem; border-top: 0.0625rem dotted var(--line); }
+/* 進化骰的空白面。沒有圖示可以撈 —— 實物上就是白底斜一道進化色的線，照著畫。 */
+.pi-blank { width: 1.375rem; height: 1.375rem; border-radius: 0.3125rem; flex: none;
+  border: 0.0625rem solid rgba(0, 0, 0, 0.18); background-color: #fff; }
 .pi-dash { font-size: 0.625rem; color: var(--sub); }
 
 
