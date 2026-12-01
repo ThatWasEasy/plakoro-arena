@@ -38,6 +38,14 @@ export const TYPE_TO_ZH = Object.fromEntries(Object.entries(TYPE_FROM_ZH).map(([
 
 export const PART_STATUS = { confirmed: 'confirmed', unknown: 'unknown', random: 'random' }
 
+// 分類在畫面上的排列順序。寫死，不是從資料裡推出來的：啟程 → 探險 → 進化 → DX 是由小
+// 到大，而一份「我該買什麼」的清單照這個順序讀才有意義。
+//
+// 放在這裡而不是放在畫面元件裡，是因為它跟 RAW 的分類是同一件事的兩半，而分開放就會
+// 分岔：新增一種套組時只改了資料、忘了改順序，那一組會悄悄掉到清單最後面 —— 不會壞、
+// 不會報錯，只是排在它不該在的地方。放在一起，測試才擋得住（見 productParts.test.js）。
+export const CATEGORY_ORDER = ['starter', 'expedition01', 'expedition02', 'evolution', 'dx']
+
 // A half-die carries one fixed face. Which pool it belongs to is decided by its type, not by
 // anything in the data — the convex face can only ever be one of five types and the concave one
 // of four, so a count of "火 halves" is unambiguously a count of convex halves.
@@ -88,6 +96,15 @@ const RAW = {
     single: { 格: 3, 惡: 1, 鋼: 2, 火: 1, 超: 1, 雷: 1 },
     dual: { '格+格': 5, '格+鋼': 2, '火+雷': 1, '鋼+鋼': 1 } },
 
+  st10: { id: '01_7183', name: '啟程套組 七夕青鳥 10', category: 'starter', jpy: 900, release: '2026-11-21', status: 'confirmed',
+    halves: { 草: 1, 雷: 1, 鋼: 1, 飛: 1, 惡: 1, 格: 1 },
+    single: { 飛: 3, 超: 2, 水: 1, 雷: 1, 火: 1, 草: 1 },
+    dual: { '飛+飛': 5, '超+飛': 2, '水+雷': 1, '超+超': 1 } },
+  st11: { id: '01_7184', name: '啟程套組 快龍 11', category: 'starter', jpy: 900, release: '2026-11-21', status: 'confirmed',
+    halves: { 水: 1, 雷: 1, 火: 1, 飛: 1, 超: 1, 格: 1 },
+    single: { 水: 3, 雷: 2, 超: 1, 飛: 1, 火: 1, 草: 1 },
+    dual: { '水+雷': 5, '水+水': 1, '火+雷': 1, '水+鋼': 1, '雷+雷': 1 } },
+
   // 官方只有一個商品：「PLAKORO 探險盒組 01」，品番 01_7172，六隻共用同一個品番，開了
   // 才知道是哪一隻（https://global.bandai-hobby.net/tw/item/01_7172/，內含角色骰子 ×1、
   // 改裝晶片 ×4）。所以「01」是**盒號**，不是寶可夢的編號 —— 這裡的六列是同一盒的六種
@@ -134,11 +151,36 @@ const RAW = {
   eb02s06: { id: '01_7182', name: '探險盒組 吉利蛋 06', category: 'expedition02', jpy: 350, release: '2026-11', status: 'confirmed',
     halves: {}, single: { 飛: 2 }, dual: { '飛+飛': 2 } },
 
+  // 進化套組。一盒三隻キャラコロ、五顆エネコロ、三十片改裝晶片 —— 是目前單盒零件最多的
+  // 商品，所以規劃器很容易把它排在前面，而它也真的划算。
+  //
+  // 半骰十片＝五顆エネコロ各一凸一凹，跟官方內容表的「エネコロ×5」對得上；單十五＋雙十五
+  // ＝三十，跟「カスタムチップ×30」對得上。
+  //
+  // 配的面跟著那一盒的招式走，不是平均分配：妙蛙花有毒鞭（惡）就多給一片惡半骰，噴火龍有
+  // 雷電拳就多給雷，水箭龜有真氣彈（格）就多給格。照抄數量就好，不要「順手補成每種一片」。
+  //
+  // 盒裡另外有一顆進化骰（四片面晶片＋兩片半骰，六面中四面是進化面）。那個刻意不收進這張
+  // 表：這裡算的是エネコロ的零件，把進化骰的面混進來，組骰規劃器會把它當成可用的能量面。
+  es01: { id: '01_7185', name: '進化套組 妙蛙花 01', category: 'evolution', jpy: 2300, release: '2026-12-05', status: 'confirmed',
+    halves: { 草: 2, 水: 1, 雷: 1, 鋼: 1, 超: 1, 格: 1, 惡: 2, 飛: 1 },
+    single: { 草: 8, 惡: 3, 飛: 2, 火: 1, 水: 1 },
+    dual: { '草+草': 7, '惡+草': 3, '火+草': 1, '格+草': 1, '飛+飛': 1, '惡+格': 1, '惡+惡': 1 } },
+  es02: { id: '01_7186', name: '進化套組 噴火龍 02', category: 'evolution', jpy: 2300, release: '2026-12-05', status: 'confirmed',
+    halves: { 火: 2, 草: 1, 雷: 2, 超: 2, 格: 1, 惡: 1, 飛: 1 },
+    single: { 火: 8, 雷: 3, 超: 2, 草: 1, 水: 1 },
+    dual: { '火+火': 7, '火+雷': 3, '火+超': 1, '火+飛': 1, '雷+雷': 1, '水+火': 1, '超+超': 1 } },
+  es03: { id: '01_7187', name: '進化套組 水箭龜 03', category: 'evolution', jpy: 2300, release: '2026-12-05', status: 'confirmed',
+    halves: { 水: 2, 火: 1, 鋼: 2, 超: 1, 格: 2, 惡: 1, 飛: 1 },
+    single: { 水: 8, 格: 3, 鋼: 2, 草: 1, 火: 1 },
+    dual: { '水+水': 7, '格+水': 3, '水+草': 1, '水+雷': 1, '鋼+鋼': 1, '惡+水': 1, '格+格': 1 } },
+
   dx01: { id: '01_7285', name: 'DX 啟程套組 01（皮卡丘・伊布・夢幻）', category: 'dx', jpy: 4000, release: '2026-12', status: 'confirmed',
     halves: { 鋼: 1, 格: 2, 水: 3, 飛: 2, 雷: 1, 惡: 3, 火: 2, 草: 2, 超: 2 },
     single: { 雷: 5, 超: 6, 火: 1, 草: 1, 鋼: 3, 惡: 3, 格: 3, 飛: 4, 水: 1 },
     dual: { '雷+雷': 5, '鋼+雷': 2, '惡+惡': 3, '火+雷': 1, '飛+飛': 4, '超+飛': 1, '惡+飛': 1,
-            '格+格': 2, '惡+超': 2, '超+超': 5, '格+水': 1 } }
+            '格+格': 2, '惡+超': 2, '超+超': 5, '格+水': 1 } },
+
 }
 
 
@@ -162,7 +204,7 @@ function dualToJa(counts) {
 // The grid shows a lot of these side by side, so the category prefix (which the section heading
 // already says) is dropped: "啟程套組 小火龍 02" reads as "小火龍 02".
 function shortName(name) {
-  return name.replace(/^(啟程套組|探險盒組|DX 啟程套組)\s*/, '')
+  return name.replace(/^(啟程套組|探險盒組|DX 啟程套組|進化套組)\s*/, '')
 }
 
 function normalise(key, p) {

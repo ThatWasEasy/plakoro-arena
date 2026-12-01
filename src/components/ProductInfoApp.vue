@@ -4,16 +4,15 @@ import { useI18n } from 'vue-i18n'
 import { exportElementAsPng } from '../data/exportImage'
 import { CONCAVE_TYPES, CONVEX_TYPES } from '../game/diceParts'
 import {
-  TYPE_TO_ZH, isReleased, productParts, releaseIsMonthOnly
+  CATEGORY_ORDER, TYPE_TO_ZH, isReleased, productParts, releaseIsMonthOnly
 } from '../data/productParts'
 import ChipIcon from './dice/ChipIcon.vue'
 
 const emit = defineEmits(['back'])
 const { t } = useI18n()
 
-// 分類的順序寫死，不是從資料裡推出來的：啟程 → 探險 → DX 是由小到大，而一份「我該
-// 買什麼」的清單照這個順序讀才有意義。資料裡出現沒列到的分類時排在最後，不會消失。
-const CATEGORY_ORDER = ['starter', 'expedition01', 'expedition02', 'dx']
+// 分類順序跟分類本身放在一起（productParts.js）。資料裡出現沒列到的分類時排在最後，
+// 不會消失。
 
 /* ── 搜尋晶片 ────────────────────────────────────────────────────────────
    「我缺這一片，哪一盒有？」—— 這一頁本來只能靠一片一片掃過去找，而晶片欄有時候是
