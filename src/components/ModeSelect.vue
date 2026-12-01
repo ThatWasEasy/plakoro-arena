@@ -314,6 +314,9 @@ const rows = computed(() => {
          every player passes through, and the play screens have no spare room for it. -->
     <div class="select-credit">
       <div>{{ t('credit.sources') }}</div>
+      <!-- 先說資料哪裡來的，再說哪些東西是本站自己的，最後才是別人的版權。中間這一條是
+           為了讓「未經授權」這四個字站得住 —— 真的要主張的時候，站上早就寫著。 -->
+      <div>{{ t('credit.own') }}</div>
       <div>{{ t('credit.rights') }}</div>
     </div>
   </div>
