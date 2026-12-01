@@ -119,15 +119,19 @@ function pieces(counts, kind) {
   return out
 }
 
-/**
- * 骰蓋。凸在前、凹在後 —— 一顆骰子要一凸一凹，分開看才知道缺的是哪一半。
- *
- * 進化骰的兩片蓋接在最後。它在資料裡是分開放的（evoDie，不混進 convex/concave），因為
- * 組骰規劃器不該把進化面當成可以湊費用的能量面；但在「這盒有什麼」的清單上它就是兩片蓋，
- * 所以這裡接回來。
- */
+/** 骰蓋。凸在前、凹在後 —— 一顆骰子要一凸一凹，分開看才知道缺的是哪一半。 */
 function halves(p) {
-  return [...pieces(p.convex, 'cv'), ...pieces(p.concave, 'cc'), ...pieces(p.evoDie?.halves, 'ev')]
+  return [...pieces(p.convex, 'cv'), ...pieces(p.concave, 'cc')]
+}
+
+/*
+ * 進化骰的兩片蓋。跟能量蓋同一欄，但自己一段。
+ *
+ * 要分段是因為它們不通用：進化蓋鎖不上エネコロ，能量蓋也鎖不上進化骰。接在同一排會被
+ * 讀成「這盒多給了兩片蓋」，而那兩片湊不出任何一顆能量骰。晶片那欄是同樣的道理。
+ */
+function evoHalves(p) {
+  return pieces(p.evoDie?.halves, 'ev')
 }
 
 /*
@@ -278,8 +282,13 @@ onBeforeUnmount(() => dockObserver?.disconnect())
             </span>
 
             <span class="pi-c-halves">
-              <span v-if="!halves(p).length" class="pi-dash">—</span>
-              <ChipIcon v-for="h in halves(p)" :key="h.key" :types="h.types" :size="1.375" />
+              <span v-if="!halves(p).length && !evoHalves(p).length" class="pi-dash">—</span>
+              <span v-if="halves(p).length" class="pi-halves-row">
+                <ChipIcon v-for="h in halves(p)" :key="h.key" :types="h.types" :size="1.375" />
+              </span>
+              <span v-if="evoHalves(p).length" class="pi-halves-row pi-evo">
+                <ChipIcon v-for="h in evoHalves(p)" :key="h.key" :types="h.types" :size="1.375" />
+              </span>
             </span>
 
             <span class="pi-c-chips">
@@ -479,10 +488,18 @@ onBeforeUnmount(() => dockObserver?.disconnect())
 /* 蓋子固定三個一排。一顆骰子是三凸三凹，排成三個一列時上面那列就是凸、下面那列就
    是凹 —— 版面自己把那件事說完了，不必再加標籤。用 grid 而不是讓它自己換行：換行
    的位置會跟著字級與邊距飄，而「三個一排」是這一欄要表達的意思，不是剛好的結果。 */
+/* 外層只管把「能量蓋」和「進化骰的蓋」上下疊起來；三欄排版交給裡面那一段。 */
 .pi-c-halves {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.pi-halves-row {
   display: grid;
   grid-template-columns: repeat(3, max-content);
-  align-content: center;
+  gap: 0.1875rem;
   justify-content: start;
 }
 
