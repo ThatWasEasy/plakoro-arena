@@ -43,26 +43,27 @@ function condKey(types) {
   return [...types].sort().join('+')
 }
 
-function hasCondition(types) {
+// 同一種晶片可以加很多次，加五次就是「這盒要有五片火」。所以清單不去重，而每一條要有
+// 自己的 id —— 用 key 當 v-for 的 key 的話，五片火會被 Vue 當成同一個節點。
+let condSeq = 0
+
+function countOf(types) {
   const k = condKey(types)
-  return conditions.value.some(c => c.key === k)
+  return conditions.value.filter(c => c.key === k).length
 }
 
 function addCondition(types) {
-  const k = condKey(types)
-  if (conditions.value.some(c => c.key === k)) return
-  conditions.value.push({ key: k, types: [...types] })
+  conditions.value.push({ id: ++condSeq, key: condKey(types), types: [...types] })
 }
 
-function removeCondition(key) {
-  conditions.value = conditions.value.filter(c => c.key !== key)
+function removeCondition(id) {
+  conditions.value = conditions.value.filter(c => c.id !== id)
 }
 
-// 單片再點一次就拿掉。右上角的 × 也拿得掉 —— 兩條路同一個結果，點到已經加過的那片不會
-// 變成什麼都沒發生。
-function toggleSingle(ja) {
-  if (hasCondition([ja])) removeCondition(condKey([ja]))
-  else addCondition([ja])
+// 生效中的條件也拿得掉，而且是立刻重篩 —— 那一排就是「現在篩的是什麼」，在那裡按 ×
+// 想的是「不要這個條件了」，不是「開窗去改」。
+function removeActive(id) {
+  activeConditions.value = activeConditions.value.filter(c => c.id !== id)
 }
 
 // 雙晶片用兩個獨立的槽，不是在同一排點兩下 —— 「草＋草」是真的印出來的晶片
@@ -100,10 +101,23 @@ function clearSearch() {
 
 // 條件之間是「而且」：選了火單片又選了火／水雙片，要找的是同時有這兩種的那一盒。
 // 「或」會把幾乎整份清單都留下來，等於沒篩。
+//
+// 同一條加了幾次就要有幾片：火加五次，找的是有五片以上火單晶片的盒子。所以比對之前先
+// 把相同的條件合併成「這一種要幾片」，而不是一條一條各自檢查「有沒有」—— 後者的話加
+// 五次跟加一次會篩出一模一樣的結果，而使用者明明點了五下。
+const requiredCounts = computed(() => {
+  const m = new Map()
+  for (const c of activeConditions.value) {
+    const hit = m.get(c.key)
+    if (hit) hit.n += 1
+    else m.set(c.key, { key: c.key, dual: c.types.length > 1, n: 1 })
+  }
+  return [...m.values()]
+})
 const visibleParts = computed(() => {
   if (!filtering.value) return productParts
-  return productParts.filter(p => activeConditions.value.every(c =>
-    (c.types.length > 1 ? (p.dual[c.key] || 0) : (p.single[c.key] || 0)) > 0))
+  return productParts.filter(p => requiredCounts.value.every(r =>
+    ((r.dual ? p.dual[r.key] : p.single[r.key]) || 0) >= r.n))
 })
 
 const groups = computed(() => {
@@ -278,8 +292,15 @@ onBeforeUnmount(() => dockObserver?.disconnect())
            那張圖走 —— 不然收到的人會把它當成全部的商品。 -->
       <div v-if="filtering" class="pi-active">
         <span class="pi-active-label">{{ t('productInfo.searchActive') }}</span>
-        <ChipIcon v-for="ja in activeSingles" :key="`a${ja}`" :types="[ja]" :size="1.125" />
-        <ChipIcon v-if="activeDual" :types="activeDual.split('+')" :size="1.125" />
+        <span v-for="c in activeConditions" :key="c.id" class="pi-cond">
+          <ChipIcon :types="c.types" :size="1.375" />
+          <button
+            type="button"
+            class="pi-cond-x pi-cond-x-sm"
+            :aria-label="t('productInfo.searchRemove')"
+            @click="removeActive(c.id)"
+          >×</button>
+        </span>
       </div>
 
       <p v-if="!productParts.length" class="pi-empty">{{ t('productInfo.empty') }}</p>
@@ -380,10 +401,9 @@ onBeforeUnmount(() => dockObserver?.disconnect())
               :key="`s${ja}`"
               type="button"
               class="pi-pick"
-              :class="{ on: hasCondition([ja]) }"
-              :aria-pressed="hasCondition([ja])"
-              @click="toggleSingle(ja)"
-            ><ChipIcon :types="[ja]" :size="1.25" /></button>
+              :class="{ on: countOf([ja]) > 0 }"
+              @click="addCondition([ja])"
+            ><ChipIcon :types="[ja]" :size="1.25" /><em v-if="countOf([ja]) > 1" class="pi-pick-n">{{ countOf([ja]) }}</em></button>
           </span>
         </div>
 
@@ -409,13 +429,13 @@ onBeforeUnmount(() => dockObserver?.disconnect())
           <span class="pi-slabel">{{ t('productInfo.searchList') }}</span>
           <span v-if="!conditions.length" class="pi-sempty">{{ t('productInfo.searchListEmpty') }}</span>
           <span v-else class="pi-schips">
-            <span v-for="c in conditions" :key="c.key" class="pi-cond">
+            <span v-for="c in conditions" :key="c.id" class="pi-cond">
               <ChipIcon :types="c.types" :size="1.75" />
               <button
                 type="button"
                 class="pi-cond-x"
                 :aria-label="t('productInfo.searchRemove')"
-                @click="removeCondition(c.key)"
+                @click="removeCondition(c.id)"
               >×</button>
             </span>
           </span>
@@ -638,6 +658,25 @@ onBeforeUnmount(() => dockObserver?.disconnect())
 /* 一條條件：晶片本身，右上角一顆 ×。× 疊在晶片的角上而不是排在旁邊 —— 排旁邊的話
    一條條件會佔掉兩個晶片的寬度，清單長一點就換行換得很碎。 */
 .pi-slist { align-items: flex-start; }
+/* 篩選條件那排的 × 小一號：那排是給人看「現在篩什麼」的，不是操作面板。 */
+.pi-cond-x-sm { width: 0.8125rem; height: 0.8125rem; font-size: 0.5625rem; }
+/* 同一種加超過一次才標數字。只加一次的時候，外框已經說完了。 */
+.pi-pick-n {
+  position: absolute;
+  right: -0.125rem;
+  top: -0.1875rem;
+  min-width: 0.75rem;
+  height: 0.75rem;
+  padding: 0 0.125rem;
+  border-radius: 0.375rem;
+  background: #1F1F1D;
+  color: #fff;
+  font-size: 0.5rem;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 0.75rem;
+  text-align: center;
+}
 .pi-sempty { font-size: 0.6875rem; color: var(--sub); padding: 0.25rem 0; }
 .pi-cond { position: relative; display: inline-flex; padding: 0.25rem 0.25rem 0 0; }
 .pi-cond-x {
@@ -701,6 +740,7 @@ onBeforeUnmount(() => dockObserver?.disconnect())
 /* 晶片本身就是按鈕。外框是唯一的選取記號 —— 晶片的顏色已經被型別佔用了，再拿顏色
    表示「選中」會跟型別搶同一個管道。 */
 .pi-pick {
+  position: relative;
   display: block;
   padding: 0.0625rem;
   border: 0.125rem solid transparent;
