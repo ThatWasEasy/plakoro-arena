@@ -61,6 +61,25 @@ const DMG_SCALE = 1.0
 // Applied in the clone, so the live page never flickers. Origin at the right edge because the
 // number is right-aligned on the card: growing from there keeps it inside the card instead of
 // pushing it across the artwork.
+// html2canvas 畫 box-shadow 的位置是錯的：它用元素在「整份文件」裡的座標，而不是相對
+// 於被拍的那個元素。被拍的元素只要不在頁面左上角，每一道陰影就會整團平移出去，在內容
+// 旁邊變成一塊一塊沒有東西的灰色色塊。
+//
+// 平移量就等於那個元素在頁面裡的偏移，所以它跟視窗寬度綁在一起：stage 剛好貼齊左邊時
+// 偏移是 0，陰影正好疊回自己的元素底下，看不出有問題；視窗一寬、stage 置中，偏移變成
+// 一兩百 px，灰塊就全部跑出來了。同一份程式在兩台機器上一個有事一個沒事，就是這樣來的。
+//
+// 模擬組骰最明顯，因為每顆骰子都帶兩顆有陰影的按鈕（.btn.secondary）。
+//
+// 匯出的是一張平面圖，陰影本來就不是重點，複本裡直接拔掉 —— 比起賭 html2canvas 哪天
+// 會把座標算對，這個做法在每一種視窗寬度下都是對的。
+function dropShadows(root) {
+  root.style.setProperty('box-shadow', 'none', 'important')
+  root.querySelectorAll('*').forEach(node => {
+    node.style.setProperty('box-shadow', 'none', 'important')
+  })
+}
+
 function enlargeDamage(root) {
   root.querySelectorAll('.mc-dmg').forEach(n => {
     n.style.setProperty('display', 'inline-block', 'important')
@@ -416,6 +435,7 @@ export async function exportElementAsPng(el, filename, opts = {}) {
     // icon comes out blank. Losing the outline is a smaller loss than losing the pictures.
     // Fixing it properly means inlining every <img> AND every CSS background-image first.
     onclone(doc, root) {
+      dropShadows(root)
       enlargeDamage(root)
       if (hide) doc.querySelectorAll(hide).forEach(n => n.remove())
       if (onclone) onclone(doc, root)
