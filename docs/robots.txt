@@ -1,0 +1,92 @@
+# PLAKORO ARENA — https://plakoro.tw/
+#
+# 一般搜尋引擎歡迎收錄；拿去訓練或餵給生成式模型的則一律不開放。
+#
+# 這份檔案擋不住不守規矩的爬蟲 —— 它本來就不是技術手段，是一份白紙黑字的意思表示。
+# 真的發生爭議的時候，「網站上早就寫明不得用於此用途」是拿得出來的東西。
+# 要真的擋，得靠 Cloudflare 那一層（Block AI Scrapers and Crawlers）。
+
+# ── 一般搜尋引擎：歡迎 ────────────────────────────────────────────────
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+# ── AI 訓練與生成式檢索：不開放 ──────────────────────────────────────
+User-agent: GPTBot
+Disallow: /
+
+User-agent: OAI-SearchBot
+Disallow: /
+
+User-agent: ChatGPT-User
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Claude-Web
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: PerplexityBot
+Disallow: /
+
+User-agent: Perplexity-User
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /
+
+User-agent: FacebookBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: Amazonbot
+Disallow: /
+
+User-agent: Diffbot
+Disallow: /
+
+User-agent: omgilibot
+Disallow: /
+
+User-agent: omgili
+Disallow: /
+
+User-agent: ImagesiftBot
+Disallow: /
+
+User-agent: cohere-ai
+Disallow: /
+
+User-agent: Timpibot
+Disallow: /
+
+User-agent: YouBot
+Disallow: /
+
+User-agent: Scrapy
+Disallow: /
+
+# ── 其餘：可收錄，但不得用於 AI 訓練或生成式檢索 ────────────────────
+#
+# Content-Signal 是 Cloudflare 推的宣告格式，看得懂的爬蟲會照辦；看不懂的也至少讀得到
+# 上面那行人話。Cloudflare 那邊若開了 Content Signals Policy，它會把說明文字併進這份檔案。
+User-agent: *
+Content-Signal: search=yes, ai-input=no, ai-train=no
+Allow: /
