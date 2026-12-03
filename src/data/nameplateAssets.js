@@ -38,7 +38,10 @@ export const AVATAR_IDS = Object.keys(AVATAR_URLS)
 
 // Which season's artwork a fresh record (or a player who never set one) gets. Lives here,
 // not in playerNameplate.js, so the fallback ids below can follow it without an import cycle.
-export const CURRENT_SEASON = '2026-10'
+//
+// 開季要改這裡。伺服器那邊的 current_season 在設定表裡（後台可改），這裡是前端自己的一份 ——
+// 兩邊對不上的時候畫面不會壞，只是新玩家看到的是上一季的圖，而他手上拿到的是這一季的素材。
+export const CURRENT_SEASON = '2026-12'
 
 // What a nameplate falls back to when its stored id names artwork that no longer exists — a
 // season's files removed, a filename changed — and what a brand new record gets before it has

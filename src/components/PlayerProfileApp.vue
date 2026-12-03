@@ -23,6 +23,7 @@ import { TITLE_GROUPS, resolveTitle } from '../data/assetCatalogue'
 import { fetchLeaderboard, winRatePercent } from '../data/leaderboardApi'
 import { renderPlayerImage, playerImageFileName } from '../game/roundImage'
 import { pointReason } from '../data/pointReason'
+import { profilePatch } from '../data/profilePatch'
 import PlayerBanner from './tournament/PlayerBanner.vue'
 import VolumeBar from './VolumeBar.vue'
 
@@ -287,12 +288,17 @@ const visibleTitleGroups = computed(() =>
 const record = ref(null)
 
 // A draft, so backing out leaves the saved profile alone.
+//
+// `null` where nothing is worn, for all three — not a stand-in id. The two questions look alike
+// and are not: backgroundUrl() answers「要畫什麼」with the season default, while this draft is
+// 「要存什麼」, and seeding it with an id the player does not own turns every save into a request
+// to equip that id. The preview still shows the default artwork, because that is what null draws.
 const draft = ref({
   code: currentIdentity.value.code,
   name: currentIdentity.value.name || '',
-  avatar: currentIdentity.value.avatar,
-  background: currentIdentity.value.background || BACKGROUND_IDS[0],
-  titleId: currentIdentity.value.titleId || null
+  avatar: currentIdentity.value.avatar ?? null,
+  background: currentIdentity.value.background ?? null,
+  titleId: currentIdentity.value.titleId ?? null
 })
 
 // The real nameplate component, fed the draft — so what is being previewed is the thing that
@@ -344,11 +350,10 @@ async function exportBadge() {
   }
 }
 
-const dirty = computed(() =>
-  draft.value.name.trim() !== (currentIdentity.value.name || '') ||
-  draft.value.avatar !== currentIdentity.value.avatar ||
-  draft.value.background !== (currentIdentity.value.background || BACKGROUND_IDS[0]) ||
-  draft.value.titleId !== (currentIdentity.value.titleId || null))
+// 「有沒有東西要存」與「要存什麼」是同一個問題，所以共用同一個答案 —— 分成兩份寫過一次，
+// 兩邊對「沒動過」的認定不一樣，於是按鈕亮著、送出去卻是一包沒有變化的欄位。
+const pendingPatch = computed(() => profilePatch(draft.value, currentIdentity.value))
+const dirty = computed(() => Object.keys(pendingPatch.value).length > 0)
 
 const saving = ref(false)
 const saveError = ref('')
@@ -361,13 +366,10 @@ async function persist() {
   saveError.value = ''
   saving.value = true
   try {
-    const token = getToken()
-    const profile = await authApi.updateMe(token, {
-      name: draft.value.name.trim(),
-      avatar: draft.value.avatar,
-      background: draft.value.background,
-      titleId: draft.value.titleId
-    })
+    const patch = pendingPatch.value
+    // 沒有任何變動就不必問伺服器。回 true 是因為呼叫端問的是「存好了嗎」，而答案是存好了。
+    if (!Object.keys(patch).length) return true
+    const profile = await authApi.updateMe(getToken(), patch)
     setCurrentPlayer({
       code: profile.code,
       name: profile.name,
