@@ -258,15 +258,16 @@ function slotLabel(i) {
       </button>
     </div>
 
-    <div class="hp-stage">
+    <div class="hp-stage" :class="{ 'no-banner': !bannerShown }">
       <!-- 網站 QR、名牌、控制全部疊在轉盤這一層上，而不是跟它分一排。
            圓是「短邊決定」的，所以任何跟它並排的東西都直接從直徑上扣 —— QR 擺在旁邊
            就少掉約 60px 的圓。疊上去則不花錢：圓是內接的，長螢幕上下、寬螢幕左右一定
            有一段空白，而那段空白正好夠放這些東西。
            代價是「短邊與長邊差不多」的螢幕上它們會靠近圓，所以下面把可按範圍收了外緣
            （OUTER_LIMIT），空白那一帶按下去不會改血量。 -->
-      <!-- QR 與名牌併成左上角橫的一排。兩個都是「告訴別人這是什麼、我是誰」，放在
-           一起讀是一件事；分在上下兩端則要掃兩次畫面。 -->
+      <!-- QR 與名牌疊成左上角的一落：QR 在上、名牌在下，兩張各自都是橫的。
+           兩個都在回答「這是什麼、我是誰」，疊在一起讀是一件事；分在畫面上下兩端
+           則要掃兩次。 -->
       <div class="hp-id">
         <img class="hp-qr" :src="qrSrc" alt="" loading="lazy" decoding="async">
         <div v-if="bannerShown" class="hp-banner" :class="{ flipped: bannerMode === 'away' }">
@@ -404,21 +405,44 @@ function slotLabel(i) {
 
 /* ── 轉盤那一層：左邊 QR、右邊轉盤 ─────────────────────────────── */
 /* 轉盤獨佔這一整格，其他東西疊上去。grid 單格而不是 flex 一排 —— 排在一起的話，
-   每一個鄰居都從圓的直徑上扣。 */
+   每一個鄰居都從圓的直徑上扣。
+
+   上下的 padding 是替疊上去的那兩叢「留位子」。看起來跟「不要擠壓圓」矛盾，其實不會：
+   圓取的是這一格的短邊，而高螢幕上短邊是寬度 —— 把高度讓掉一段，圓一點都不會變小。
+   只有在高度真的變成短邊（小螢幕、橫放）時這段 padding 才開始生效，而那正是沒讓位
+   就會把圓蓋住的時候。320×568 上原本名牌會壓在環的左上弧上，就是因為那裡的空白只有
+   72px，而 QR 加名牌疊起來有 108px。 */
 .hp-stage {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
+  --qr-h: clamp(2.25rem, 13vw, 4rem);
+  --id-h: calc(var(--qr-h) + 0.375rem + 4.5rem);
+  /* 控制是 2×2：兩排 1.75rem 加中間 0.25rem，再加它自己跟下排之間的 0.375rem。 */
+  --ctrl-h: 4.125rem;
 }
-/* 左上角那片空白上的一排：QR 加名牌。 */
+/* 名牌收起來時只要留 QR 的位子，圓就能拿回那一段。 */
+.hp-stage.no-banner { --id-h: var(--qr-h); }
+
+/* 只有直放才留位子。
+   橫放時短邊是高度，圓由高度決定，左右反而空一大片 —— 那兩叢自然就站在圓的兩側，
+   本來就不會疊到。這時候再從高度上讓一段，等於把唯一緊的那一邊又切掉：實測
+   844×390 上留完位子之後整個板子撐破，按鈕列被推出畫面。 */
+@media (orientation: portrait) {
+  .hp-stage { padding: var(--id-h) 0 var(--ctrl-h); }
+}
+/* 左上角那片空白上的一落：QR 在上、名牌在下，兩張都維持橫的。
+   直向疊而不是並排：並排的話整落會變成 QR 加名牌那麼寬（320 的螢幕上超過三分之二
+   個版面），而上下疊只佔名牌的寬度，右邊留給轉盤呼吸。 */
 .hp-id {
   position: absolute;
   top: 0;
   left: 0;
   z-index: 2;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 0.375rem;
   /* 自己不接事件，沒被子元素蓋到的地方還是轉盤的。 */
   pointer-events: none;
