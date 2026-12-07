@@ -3,7 +3,7 @@
  *
  * 使用情境決定了這個畫面的每一個決定：手機平放在桌面中間，兩個人隔著桌子一起看。
  * 所以 ——
- *   - 上半部那排角色與數字是轉 180 度的，給對面的人讀。整排一起轉，而不是각自轉，
+ *   - 上半部那排角色與數字是轉 180 度的，給對面的人讀。整排一起轉，而不是各自轉，
  *     這樣「我的左邊那隻」在對方眼裡就是「他的右邊那隻」，跟桌上實際的位置一致。
  *   - 數字是整個畫面最大的東西。平放在桌上的手機，閱讀距離是站著的人到桌面，
  *     比拿在手上遠得多。
@@ -13,44 +13,52 @@
  *
  * 轉盤的數學全部在 data/hpDial.js，這裡只處理指標與畫面。
  */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PlayerBanner from '../tournament/PlayerBanner.vue'
 import { currentIdentity, isSignedIn } from '../../data/currentPlayer'
 import { resolveTitle } from '../../data/assetCatalogue'
 import {
-  BASE_MAX, HP_STEP,
-  angleForHp, canEvolve, createFighter, evolutionsLeft, evolve,
-  hpAfterDrag, hpFromAngle, hpTone, resetFighter, snapHp
+  HP_STEP,
+  canEvolve, createFighter, evolutionsLeft, evolve,
+  angleForHp, hpAfterDrag, hpFromAngle, hpTone, resetFighter, snapHp
 } from '../../data/hpDial'
 
 const emit = defineEmits(['back'])
 const { t } = useI18n()
 
-/* 自己的名牌，朝對面擺。手機平放在桌子中間時，對面的人除了血量之外看不到任何「你是誰」
-   —— 頭像、旗幟、稱號都是在賽事裡掙來的，而這是它們唯一會被別人看見的場合。
-   所以它跟上面那排角色一樣轉 180 度，給對手讀，不是給自己讀。
-
-   戰績那兩欄刻意不帶：要拿到得多打一支排行榜 API，而這裡要的是「你是誰」，不是戰績。
-   winRate 一定要明寫 null —— PlayerBanner 用 `!== null` 判斷要不要畫那一欄，傳
-   undefined 的話會印出「勝率 undefined%」。 */
-const me = computed(() => ({
-  playerKey: currentIdentity.value.code ? `code:${currentIdentity.value.code}` : 'local',
-  name: currentIdentity.value.name || t('player.guest'),
-  code: currentIdentity.value.code,
-  avatar: currentIdentity.value.avatar,
-  background: currentIdentity.value.background,
-  title: resolveTitle(currentIdentity.value.titleId),
-  medals: { gold: 0, silver: 0, bronze: 0 },
-  events: 0,
-  winRate: null
-}))
-
 const SLOTS = 3
-const fighters = ref(Array.from({ length: SLOTS }, (_, i) => createFighter(i)))
-const selected = ref(0)
+const makeTeam = () => Array.from({ length: SLOTS }, (_, i) => createFighter(i))
 
-const current = computed(() => fighters.value[selected.value])
+/* 單人 / 雙人。
+ *
+ * 單人：這支手機只管自己的三隻。上面那排是同一組數字轉 180 度，給對面的人「讀」，
+ *       他不會去碰。
+ * 雙人：上面那排變成對手自己的三隻，各自獨立。一支手機記兩邊，兩個人各按各的那一側。
+ *
+ * 轉盤只有一個，歸「亮起來的那一隻」所有 —— 誰剛剛點了自己的角色，轉盤就在算誰的。
+ * 做成一個轉盤而不是上下各一個，是因為桌上這支手機的中間只放得下一個夠大的圓，而
+ * 「夠大」正是這個工具存在的理由。
+ */
+const dual = ref(false)
+
+const mine = ref(makeTeam())
+const theirs = ref(makeTeam())
+
+// 選取同時記住「哪一側」與「第幾隻」。單人模式下 topSide 也是 mine，所以上下兩排會
+// 一起亮同一隻 —— 那正是單人模式要的：同一組數字的兩個方向。
+const sel = ref({ side: 'mine', i: 0 })
+const topSide = computed(() => (dual.value ? 'theirs' : 'mine'))
+const topTeam = computed(() => (dual.value ? theirs.value : mine.value))
+
+const teamRef = side => (side === 'mine' ? mine : theirs)
+const current = computed(() => teamRef(sel.value.side).value[sel.value.i])
+
+// 從雙人切回單人時，若當時選的是對手那一側，選取會指向一個畫面上不存在的東西。
+watch(dual, on => {
+  rawHp.value = null
+  if (!on && sel.value.side === 'theirs') sel.value = { side: 'mine', i: 0 }
+})
 
 /* 拖曳途中保留沒吸附過的連續值，放手才收斂。每一步都吸附的話，慢慢轉時每步不到一格，
    四捨五入會把餘數丟掉，變成「轉得慢就轉不動」。見 hpDial.test.js 的那條測試。 */
@@ -60,6 +68,14 @@ const shownHp = computed(() =>
 
 const tone = computed(() => hpTone(shownHp.value))
 const sweep = computed(() => angleForHp(shownHp.value, current.value.max))
+
+// 某一格要顯示的數字：正在被拖的那一隻顯示即時值，其他的顯示存下來的值。
+function hpOf(side, i, f) {
+  return isOn(side, i) ? shownHp.value : f.hp
+}
+function isOn(side, i) {
+  return sel.value.side === side && sel.value.i === i
+}
 
 /* ── 轉盤幾何 ───────────────────────────────────────────────────────── */
 const R = 86
@@ -79,7 +95,7 @@ function tick(deg, radius) {
 }
 const knobAt = computed(() => tick(sweep.value, R))
 
-/* ── 拖曳 ──────────────────────────────────────────────────────────── */
+/* ── 拖曳與點擊 ────────────────────────────────────────────────────── */
 const dialRef = ref(null)
 const dragging = ref(false)
 let lastAngle = 0
@@ -96,13 +112,12 @@ function polarAt(e) {
   const dy = e.clientY - (r.top + r.height / 2)
   return {
     deg: (Math.atan2(dy, dx) * 180) / Math.PI + 90,
-    // 跟半徑的比例，不是絕對距離 —— 轉盤大小是跟著螢幕高度變的。
+    // 跟半徑的比例，不是絕對距離 —— 轉盤大小是跟著螢幕變的。
     radius: half > 0 ? Math.hypot(dx, dy) / half : 0
   }
 }
 
 function onDown(e) {
-  if (current.value.max <= 0) return
   const { deg, radius } = polarAt(e)
   if (radius < DEAD_ZONE) return
 
@@ -110,11 +125,12 @@ function onDown(e) {
   // 點下去先跳到那個位置（絕對），之後再接著拖（相對累加）。兩種對應關係分得很開：
   // 想直接設成某個值就點環上那一點，想微調就按著轉。
   const jumped = hpFromAngle(deg, current.value.max)
+  const changed = jumped !== current.value.hp
   commit(jumped)
   rawHp.value = jumped
   lastSnapped = jumped
   lastAngle = deg
-  if (jumped !== current.value.hp) navigator.vibrate?.(8)
+  if (changed) navigator.vibrate?.(8)
   // 指標鎖在轉盤上：手指滑出圓盤之外仍然算同一次拖曳，否則邊緣附近會一直斷。
   dialRef.value.setPointerCapture?.(e.pointerId)
 }
@@ -141,22 +157,23 @@ function onUp(e) {
 }
 
 function commit(hp) {
-  fighters.value = fighters.value.map((f, i) => (i === selected.value ? { ...f, hp } : f))
+  const team = teamRef(sel.value.side)
+  team.value = team.value.map((f, i) => (i === sel.value.i ? { ...f, hp } : f))
 }
 
 /* ── 角色與按鈕 ────────────────────────────────────────────────────── */
-function select(i) {
+function select(side, i) {
   if (dragging.value) return
   // 切換時把拖曳中的暫存丟掉，否則下一隻會接收上一隻沒收斂的值。
   rawHp.value = null
-  selected.value = i
+  sel.value = { side, i }
 }
 
 function doEvolve() {
-  const f = current.value
-  if (!canEvolve(f)) return
+  if (!canEvolve(current.value)) return
   rawHp.value = null
-  fighters.value = fighters.value.map((x, i) => (i === selected.value ? evolve(x) : x))
+  const team = teamRef(sel.value.side)
+  team.value = team.value.map((f, i) => (i === sel.value.i ? evolve(f) : f))
   navigator.vibrate?.([10, 40, 10])
 }
 
@@ -174,8 +191,35 @@ function doReset() {
   clearTimeout(resetTimer)
   confirmingReset.value = false
   rawHp.value = null
-  fighters.value = fighters.value.map(resetFighter)
+  // 雙人模式下兩邊一起重置。只清自己那側的話，下一局開始時對面還掛著上一局的血量。
+  mine.value = mine.value.map(resetFighter)
+  theirs.value = theirs.value.map(resetFighter)
 }
+
+/* 名牌三段：朝對面 → 朝自己 → 收起來。
+   做成一顆按鈕輪流切，而不是三個選項，是因為這個角落只容得下一顆 —— 而且這三種
+   狀態本來就是一條線：先給別人看，想自己確認一下，看完就收起來把空間還給轉盤。 */
+const BANNER_MODES = ['away', 'toward', 'off']
+const bannerMode = ref('away')
+function cycleBanner() {
+  bannerMode.value = BANNER_MODES[(BANNER_MODES.indexOf(bannerMode.value) + 1) % BANNER_MODES.length]
+}
+
+const me = computed(() => ({
+  playerKey: currentIdentity.value.code ? `code:${currentIdentity.value.code}` : 'local',
+  name: currentIdentity.value.name || t('player.guest'),
+  code: currentIdentity.value.code,
+  avatar: currentIdentity.value.avatar,
+  background: currentIdentity.value.background,
+  title: resolveTitle(currentIdentity.value.titleId),
+  // 戰績刻意不帶：要拿到得多打一支排行榜 API，而這裡要回答的是「你是誰」，不是戰績。
+  // winRate 一定要明寫 null —— PlayerBanner 用 `!== null` 判斷要不要畫那一欄，傳
+  // undefined 的話會印出「勝率 undefined%」。
+  medals: { gold: 0, silver: 0, bronze: 0 },
+  events: 0,
+  winRate: null
+}))
+const bannerShown = computed(() => isSignedIn.value && bannerMode.value !== 'off')
 
 function slotLabel(i) {
   return `${t('hp.slot')} ${String(i + 1).padStart(2, '0')}`
@@ -184,25 +228,29 @@ function slotLabel(i) {
 
 <template>
   <div class="hp-board">
-    <!-- 名牌與角色排各自轉 180 度，而不是包在同一個轉過的容器裡：各自轉的話 DOM 順序
-         就是畫面上下的順序，名牌在上、角色排在下；包在一起轉會把兩者的上下顛倒過來。 -->
-    <div v-if="isSignedIn" class="hp-banner flipped">
-      <!-- lg 而不是預設尺寸：這張名牌是要給桌子對面的人讀的，閱讀距離跟拿在手上
-           完全不同，跟血量數字放大的理由是同一個。 -->
-      <PlayerBanner :nameplate="me" size="lg" />
+    <!-- 頂端這一條同時裝名牌與 app 自己的音量／語言鍵（那兩顆是絕對定位，浮在所有
+         畫面之上）。名牌靠左讓開右上角那兩顆，所以這一條不是空白的留白，是兩邊共用
+         的一列。名牌收起來的時候高度還是留著 —— 不留的話下面整個版面會往上跳一截。 -->
+    <div class="hp-top">
+      <div v-if="bannerShown" class="hp-banner" :class="{ flipped: bannerMode === 'away' }">
+        <!-- lg 而不是預設尺寸：這張名牌是要給桌子對面的人讀的，閱讀距離跟拿在手上
+             完全不同，跟血量數字放大的理由是同一個。 -->
+        <PlayerBanner :nameplate="me" size="lg" />
+      </div>
     </div>
 
-    <!-- 對面那一排。整排一起轉 180 度，所以位置關係跟桌上一致。 -->
+    <!-- 上排。單人模式時這是自己那三隻轉 180 度給對面讀；雙人模式時這是對手自己的
+         三隻，他點得動。整排一起轉，所以位置關係跟桌上一致。 -->
     <div class="hp-roster flipped">
       <button
-        v-for="(f, i) in fighters"
-        :key="`top-${f.id}`"
+        v-for="(f, i) in topTeam"
+        :key="`top-${i}`"
         class="hp-chip"
-        :class="[`tone-${hpTone(i === selected ? shownHp : f.hp)}`, { on: i === selected }]"
-        @click="select(i)"
+        :class="[`tone-${hpTone(hpOf(topSide, i, f))}`, { on: isOn(topSide, i) }]"
+        @click="select(topSide, i)"
       >
         <span class="hp-chip-name">{{ slotLabel(i) }}</span>
-        <span class="hp-chip-hp">{{ i === selected ? shownHp : f.hp }}</span>
+        <span class="hp-chip-hp">{{ hpOf(topSide, i, f) }}</span>
         <span class="hp-chip-max">/ {{ f.max }}</span>
         <span class="hp-chip-pips">
           <i v-for="s in 2" :key="s" :class="{ lit: f.stage >= s }" />
@@ -252,22 +300,44 @@ function slotLabel(i) {
       <span v-if="tone === 'down'" class="hp-down">{{ t('hp.down') }}</span>
     </div>
 
-    <!-- 自己這一排。 -->
-    <div class="hp-roster">
-      <button
-        v-for="(f, i) in fighters"
-        :key="`me-${f.id}`"
-        class="hp-chip"
-        :class="[`tone-${hpTone(i === selected ? shownHp : f.hp)}`, { on: i === selected }]"
-        @click="select(i)"
-      >
-        <span class="hp-chip-name">{{ slotLabel(i) }}</span>
-        <span class="hp-chip-hp">{{ i === selected ? shownHp : f.hp }}</span>
-        <span class="hp-chip-max">/ {{ f.max }}</span>
-        <span class="hp-chip-pips">
-          <i v-for="s in 2" :key="s" :class="{ lit: f.stage >= s }" />
-        </span>
-      </button>
+    <!-- 自己這一排，連同掛在它右上角的兩顆小控制。包一層是為了讓那兩顆能用
+         `bottom: 100%` 貼在這一排的正上方 —— 用固定距離從畫面底部算的話，按鈕列
+         的高度一變（例如換個語言字變兩行）就會疊在一起。 -->
+    <div class="hp-own">
+      <div class="hp-side">
+        <button class="hp-side-btn" :class="{ on: dual }" @click="dual = !dual">
+          {{ dual ? t('hp.dual') : t('hp.single') }}
+        </button>
+        <button
+          class="hp-side-btn icon"
+          :class="{ off: bannerMode === 'off' }"
+          :aria-label="t('hp.bannerToggle')"
+          @click="cycleBanner"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4.5 20.5c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="hp-roster">
+        <button
+          v-for="(f, i) in mine"
+          :key="`me-${i}`"
+          class="hp-chip"
+          :class="[`tone-${hpTone(hpOf('mine', i, f))}`, { on: isOn('mine', i) }]"
+          @click="select('mine', i)"
+        >
+          <span class="hp-chip-name">{{ slotLabel(i) }}</span>
+          <span class="hp-chip-hp">{{ hpOf('mine', i, f) }}</span>
+          <span class="hp-chip-max">/ {{ f.max }}</span>
+          <span class="hp-chip-pips">
+            <i v-for="s in 2" :key="s" :class="{ lit: f.stage >= s }" />
+          </span>
+        </button>
+      </div>
     </div>
 
     <div class="hp-actions">
@@ -287,16 +357,14 @@ function slotLabel(i) {
 
 <style scoped>
 /* 這個畫面不捲動 —— 平放在桌上的工具，捲掉一半的血量等於沒有血量。所以不用 .board
-   （那個是 overflow-y:auto），高度自己切成「上排 / 轉盤 / 下排 / 按鈕」四段。 */
+   （那個是 overflow-y:auto），高度自己切成「頂條 / 上排 / 轉盤 / 下排 / 按鈕」五段。 */
 .hp-board {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  /* 頂端留出音量與語言鍵的高度（App 的那兩顆是絕對定位，浮在所有畫面之上）。
-     不留的話，對面那排的第三張卡會剛好被壓在底下。 */
-  padding: 2.875rem 0.75rem 0.75rem;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem 0.75rem;
   background: #1F1F1D;
   color: #FAF9F4;
   position: relative;
@@ -305,13 +373,20 @@ function slotLabel(i) {
   -webkit-user-select: none;
 }
 
-/* 名牌置中。寬度是由 PlayerBanner 自己的 --h 推出來的（8:3），這裡不碰寬高 ——
-   它的註解寫得很清楚：從外面覆寫會把比例弄壞。 */
-.hp-banner {
+/* ── 頂條：名牌 + 讓位給 app 的音量／語言鍵 ──────────────────────── */
+.hp-top {
   flex: none;
+  /* 固定成名牌的高度，名牌收起來也不塌。那兩顆浮在右上角的鍵需要這段高度，而版面
+     會不會因為收起名牌而整個跳一截，取決於這裡是不是固定的。 */
+  min-height: 4.5rem;
   display: flex;
-  justify-content: center;
+  align-items: center;
+  /* 靠左，把右上角讓給音量與語言鍵。 */
+  justify-content: flex-start;
+  /* 預留右邊那兩顆的寬度，名牌再長也不會滑到它們底下。 */
+  padding-right: 5.5rem;
 }
+.hp-banner { display: flex; }
 .hp-banner.flipped { transform: rotate(180deg); }
 
 /* ── 角色排 ─────────────────────────────────────────────────────── */
@@ -321,6 +396,45 @@ function slotLabel(i) {
   gap: 0.375rem;
 }
 .hp-roster.flipped { transform: rotate(180deg); }
+
+/* 下排連同掛在上面的小控制。relative 是給 .hp-side 的 bottom:100% 當定位基準。 */
+.hp-own {
+  flex: none;
+  position: relative;
+}
+
+/* 兩顆小控制貼在下排的正上方、靠右 —— 也就是「角色 03 的右上角」。 */
+.hp-side {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  padding-bottom: 0.375rem;
+}
+.hp-side-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0.125rem solid #35352F;
+  border-radius: 0.4375rem;
+  background: #26261F;
+  color: #8C8C82;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+}
+.hp-side-btn.on { border-color: #AEFF3E; color: #AEFF3E; }
+.hp-side-btn.icon svg { width: 1rem; height: 1rem; }
+/* 收起來的時候人像是暗的 —— 這顆鍵的狀態就是「名牌在不在」。 */
+.hp-side-btn.icon.off { color: #4A4A42; }
 
 .hp-chip {
   flex: 1 1 0;
@@ -419,8 +533,6 @@ function slotLabel(i) {
 .tone-danger .hp-ring-fill { stroke: #FF6B5A; }
 .tone-down .hp-ring-fill { stroke: #4A4A42; }
 
-/* 數字疊在環中間。grid 同格，不用絕對定位 —— 轉盤的大小是跟著螢幕高度變的，
-   絕對定位要再算一次中心點。 */
 .hp-readout {
   position: absolute;
   inset: 0;
@@ -485,7 +597,6 @@ function slotLabel(i) {
 .hp-btn.ghost.arming { border-color: #FF6B5A; color: #FF6B5A; }
 .hp-btn.lime { background: #AEFF3E; color: #1F1F1D; }
 .hp-btn.lime:disabled { background: #2E2E27; color: #5A5A52; cursor: default; }
-
 /* 返回只佔自己需要的寬度，另外兩顆才是對戰中在用的。 */
 .hp-btn.back {
   flex: 0 0 auto;

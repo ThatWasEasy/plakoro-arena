@@ -1288,6 +1288,9 @@
     "resetConfirm": "もう一度",
     "evolve": "進化 +30",
     "evolveLeft": "あと {n} 回",
-    "down": "ひんし"
+    "down": "ひんし",
+    "single": "単",
+    "dual": "双",
+    "bannerToggle": "名札の向き"
   }
 }

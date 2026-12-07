@@ -1287,6 +1287,9 @@
     "resetConfirm": "再按一次確定",
     "evolve": "進化 +30",
     "evolveLeft": "還能進化 {n} 次",
-    "down": "失去戰鬥能力"
+    "down": "失去戰鬥能力",
+    "single": "單",
+    "dual": "雙",
+    "bannerToggle": "切換名牌方向"
   }
 }
