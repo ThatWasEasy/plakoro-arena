@@ -15,6 +15,7 @@ import { refreshAnnouncements, unreadCount } from '../data/announcements'
 import { refreshTicker, tickerText } from '../data/ticker'
 import { refreshPoints } from '../data/points'
 import Icon from './Icon.vue'
+import ModeIcon from './icons/ModeIcon.vue'
 
 const emit = defineEmits(['pick', 'gifts', 'notices'])
 
@@ -242,11 +243,16 @@ const rows = computed(() => {
           :rel="c.url ? 'noopener noreferrer' : undefined"
           @click="c.url ? undefined : pick(c)"
         >
-          <span class="select-card-title mode-card-title">{{ label(c) }}</span>
-          <!-- Only for the people who are waiting. To the one person who can open it, it is
-               not coming soon — it is the screen they are working on, and the label would be
-               telling them something they already know. -->
-          <span v-if="locked(c)" class="mode-card-soon">{{ t('mode.comingSoon') }}</span>
+          <ModeIcon :name="c.key" />
+          <!-- 文字自成一欄，圖示才能對齊整塊文字的中線。「即將上線」那種兩行的卡，圖示
+               若跟文字同層會黏在第一行旁邊，看起來像是只屬於標題。 -->
+          <span class="mode-card-text">
+            <span class="select-card-title mode-card-title">{{ label(c) }}</span>
+            <!-- Only for the people who are waiting. To the one person who can open it, it is
+                 not coming soon — it is the screen they are working on, and the label would be
+                 telling them something they already know. -->
+            <span v-if="locked(c)" class="mode-card-soon">{{ t('mode.comingSoon') }}</span>
+          </span>
         </component>
       </div>
     </div>
@@ -484,11 +490,17 @@ const rows = computed(() => {
      A tighter, darker drop keeps the cards sitting on the board. */
   box-shadow: 0 0.125rem 0.375rem rgba(60, 60, 50, 0.16);
   transition: box-shadow 0.12s, transform 0.1s;
-  /* The label is the whole card, so it takes the middle. */
+  /* 圖示在左、文字在右。`.select-card` 是直排的（每個挑選畫面共用那一條），這裡要明寫
+     成橫排 —— 不寫的話圖示會疊到標題上方，把卡片撐成兩層。 */
   display: flex;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  padding: 0.1875rem 0.375rem;
+  /* 間距與左右內距都比加圖示之前再收一點。圖示本身就吃掉了標題三成的寬度，不把這兩處讓
+     出來的話，Handbook 這種「一個字、斷不開」的標題會直接被卡片的 overflow 切掉半截 ——
+     那比小一點的字難看得多，而且中文版完全看不出來，只有英日文會中。 */
+  gap: 0.25rem;
+  padding: 0.1875rem 0.25rem;
   overflow: hidden;
   cursor: pointer;
   border: none;
@@ -499,12 +511,23 @@ const rows = computed(() => {
    like it had lost its name. */
 .mode-card-title { flex: none; }
 
+/* 文字自己一欄。min-width: 0 是必要的：沒有它，長標題（Dice Assembly Sim）會把這一欄撐到
+   超過卡片，圖示被擠出左緣而不是標題換行。 */
+.mode-card-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.0625rem;
+  min-width: 0;
+}
+
 /* Two lines in a card built for one. The inherited 0.625rem gap and the card's own padding
    together left less room than the two lines need, so both are pulled in here rather than
    changing the cards that are still single-line. */
 .mode-card.locked {
-  flex-direction: column;
-  gap: 0.0625rem;
+  /* 直排的是裡面那一欄文字，不是整張卡 —— 卡片本身永遠是「圖示 | 文字」的橫排。 */
+  gap: 0.25rem;
   padding-top: 0.0625rem;
   padding-bottom: 0.0625rem;
   /* Not pressable, and not dimmed either: fading the card is what makes a player squint at
