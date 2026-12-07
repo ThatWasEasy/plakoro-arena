@@ -181,7 +181,10 @@
     "adminCoupons": "Coupons",
     "adminNotice": "Notices",
     "adminTicker": "Ticker",
-    "hpCounter": "HP Counter"
+    "hpCounter": "HP Counter",
+    "shareTool": "Share",
+    "shareCopied": "Copied",
+    "shareFailed": "Couldn't copy"
   },
   "admin": {
     "switchTitle": "Account Admin",

@@ -6,6 +6,7 @@
 // fonts surviving the capture, and the footer saying where the picture came from — are
 // therefore written once.
 import html2canvas from 'html2canvas'
+import { SITE_URL } from './siteUrl'
 import { asset } from './assetPath'
 import { computed, ref } from 'vue'
 import { currentIdentity, isSignedIn } from './currentPlayer'
@@ -454,7 +455,7 @@ export async function exportElementAsPng(el, filename, opts = {}) {
     Author: 'PLAKORO ARENA (plakoro.tw)',
     Copyright: `(c) ${new Date().getFullYear()} PLAKORO ARENA / plakoro.tw. All rights reserved. `
       + 'Removing the attribution, or redistributing this image as your own work, is prohibited.',
-    Source: 'https://plakoro.tw/',
+    Source: SITE_URL,
     Software: 'PLAKORO ARENA',
     'Creation Time': new Date().toISOString(),
     Comment: serial ? `Export id ${serial}` : 'Exported by the site operator'

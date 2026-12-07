@@ -265,7 +265,16 @@ function slotLabel(i) {
            有一段空白，而那段空白正好夠放這些東西。
            代價是「短邊與長邊差不多」的螢幕上它們會靠近圓，所以下面把可按範圍收了外緣
            （OUTER_LIMIT），空白那一帶按下去不會改血量。 -->
-      <img class="hp-qr" :src="qrSrc" alt="" loading="lazy" decoding="async">
+      <!-- QR 與名牌併成左上角橫的一排。兩個都是「告訴別人這是什麼、我是誰」，放在
+           一起讀是一件事；分在上下兩端則要掃兩次畫面。 -->
+      <div class="hp-id">
+        <img class="hp-qr" :src="qrSrc" alt="" loading="lazy" decoding="async">
+        <div v-if="bannerShown" class="hp-banner" :class="{ flipped: bannerMode === 'away' }">
+          <!-- lg 而不是預設尺寸：這張名牌是要給桌子對面的人讀的，閱讀距離跟拿在手上
+               完全不同，跟血量數字放大的理由是同一個。 -->
+          <PlayerBanner :nameplate="me" size="lg" />
+        </div>
+      </div>
 
       <!-- 轉盤。touch-action: none 擋掉瀏覽器自己的捲動與下拉重新整理，不然在手機上
          往下拖會變成刷新頁面而不是扣血。 -->
@@ -312,14 +321,8 @@ function slotLabel(i) {
     <!-- 自己這一排，連同掛在它右上角的兩顆小控制。包一層是為了讓那兩顆能用
          `bottom: 100%` 貼在這一排的正上方 —— 用固定距離從畫面底部算的話，按鈕列
          的高度一變（例如換個語言字變兩行）就會疊在一起。 -->
-      <!-- 名牌貼左（角色 01 正上方），四顆控制貼右（角色 03 正上方），一起壓在轉盤
-           層的最下緣。 -->
+      <!-- 四顆控制貼右（角色 03 正上方），壓在轉盤層的最下緣。 -->
       <div class="hp-lower">
-        <div v-if="bannerShown" class="hp-banner" :class="{ flipped: bannerMode === 'away' }">
-          <!-- lg 而不是預設尺寸：這張名牌是要給桌子對面的人讀的，閱讀距離跟拿在手上
-               完全不同，跟血量數字放大的理由是同一個。 -->
-          <PlayerBanner :nameplate="me" size="lg" />
-        </div>
 
         <!-- 四顆排成 2×2 而不是一直排：疊成一column 有四個按鈕高，會把這一條撐到比
              名牌還高，轉盤就被擠掉那一截。擠在同一角，還是同一叢。 -->
@@ -408,12 +411,23 @@ function slotLabel(i) {
   min-height: 0;
   display: grid;
 }
-/* 疊在圓的左上角那片空白上。上限壓在 4rem：它是給別人掃的，不是這頁的主角。 */
-.hp-qr {
+/* 左上角那片空白上的一排：QR 加名牌。 */
+.hp-id {
   position: absolute;
   top: 0;
   left: 0;
   z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  /* 自己不接事件，沒被子元素蓋到的地方還是轉盤的。 */
+  pointer-events: none;
+}
+.hp-id > * { pointer-events: auto; }
+
+/* 上限壓在 4rem：它是給別人掃的，不是這頁的主角。 */
+.hp-qr {
+  flex: none;
   width: clamp(2.25rem, 13vw, 4rem);
   aspect-ratio: 1;
   border-radius: 0.25rem;
@@ -432,8 +446,8 @@ function slotLabel(i) {
   z-index: 2;
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.5rem;
+  /* 只剩控制那一叢，靠右。 */
+  justify-content: flex-end;
   /* 自己不接事件，讓沒被子元素蓋到的地方還是轉盤的；子元素各自收回來。 */
   pointer-events: none;
 }

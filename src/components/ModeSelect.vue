@@ -1,7 +1,8 @@
 <script setup>
 import leaderboardIcon from '../assets/images/leaderboard.png'
 import logoIcon from '../assets/logo.png'
-import { bundled } from '../data/assetPath'
+import { asset, bundled } from '../data/assetPath'
+import { copyShare } from '../data/shareTool'
 import { useI18n } from 'vue-i18n'
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -99,6 +100,24 @@ const MODES = [
 const GROUPS = [{ key: 'tools' }]
 
 const openGroup = ref(null)
+
+/* 分享這個工具：一次把 QR 圖與網址寫進剪貼簿。貼到聊天室得到圖，貼到輸入框得到網址。
+   按完換個字再換回來，而不是跳一個 toast —— 這顆鈕在角落，回饋長在它自己身上最省事。
+   失敗也要講：靜悄悄什麼都沒發生，使用者只會一直按。 */
+const QR_SRC = asset('image/plakoro-url-qrcode.png')
+const shareState = ref('idle')
+let shareTimer = null
+async function shareTool() {
+  const result = await copyShare(QR_SRC)
+  shareState.value = result === 'failed' ? 'failed' : 'copied'
+  clearTimeout(shareTimer)
+  shareTimer = setTimeout(() => { shareState.value = 'idle' }, 2000)
+}
+const shareLabel = computed(() => {
+  if (shareState.value === 'copied') return t('mode.shareCopied')
+  if (shareState.value === 'failed') return t('mode.shareFailed')
+  return t('mode.shareTool')
+})
 
 function visible(m) {
   return m.enabled !== false && (!m.adminOnly || isAdminMode.value)
@@ -288,6 +307,12 @@ const rows = computed(() => {
       <!-- Stacked above the Line mark rather than placed beside it: both are marks in the
            same corner, and a second one on the same line would read as a pair of equals. -->
       <div class="mode-marks">
+        <!-- 排在排行榜上面。這一疊是由下往上「越上面越偏外」—— Line 是官方社群、排行榜
+             是站內的，而分享是把站本身交出去，離得最遠。 -->
+        <button class="mode-mark" :aria-label="t('mode.shareTool')" @click="shareTool">
+          <img class="mode-mark-qr" :src="QR_SRC" alt="" aria-hidden="true">
+          <span class="mode-mark-bubble mode-mark-bubble-lb">{{ shareLabel }}</span>
+        </button>
         <button class="mode-mark" :aria-label="t('leaderboard.title')" @click="emit('pick', 'leaderboard')">
           <img :src="bundled(leaderboardIcon)" alt="" aria-hidden="true">
           <span class="mode-mark-bubble mode-mark-bubble-lb">{{ t('leaderboard.title') }}</span>
@@ -730,6 +755,14 @@ const rows = computed(() => {
   display: block;
   height: 2.75rem;
   width: auto;
+}
+/* QR 自己帶白底與一點內距：黑色模組直接壓在版面的米色上，掃描器讀邊界會吃力。 */
+.mode-mark-qr {
+  width: 2.75rem;
+  border-radius: 0.25rem;
+  background: #fff;
+  padding: 0.125rem;
+  box-sizing: border-box;
 }
 
 /* Fixed height, and the only thing on this screen that is pinned. It used to be flex: 1, so

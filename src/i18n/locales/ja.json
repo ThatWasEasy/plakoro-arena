@@ -181,7 +181,10 @@
     "adminCoupons": "クーポン",
     "adminNotice": "お知らせ管理",
     "adminTicker": "ティッカー",
-    "hpCounter": "HPカウンター"
+    "hpCounter": "HPカウンター",
+    "shareTool": "シェア",
+    "shareCopied": "コピーしました",
+    "shareFailed": "コピー失敗"
   },
   "admin": {
     "switchTitle": "アカウント管理",

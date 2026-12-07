@@ -181,7 +181,10 @@
     "adminCoupons": "折扣碼",
     "adminNotice": "公告管理",
     "adminTicker": "跑馬燈",
-    "hpCounter": "血量計算器"
+    "hpCounter": "血量計算器",
+    "shareTool": "分享工具",
+    "shareCopied": "已複製",
+    "shareFailed": "複製失敗"
   },
   "admin": {
     "switchTitle": "帳號管理",
