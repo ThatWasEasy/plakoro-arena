@@ -1293,7 +1293,6 @@
     "evolveLeft": "{n} left",
     "down": "KNOCKED OUT",
     "single": "1P",
-    "dual": "2P",
-    "bannerToggle": "Banner facing"
+    "dual": "2P"
   }
 }

@@ -1293,7 +1293,6 @@
     "evolveLeft": "あと {n} 回",
     "down": "ひんし",
     "single": "単",
-    "dual": "双",
-    "bannerToggle": "名札の向き"
+    "dual": "双"
   }
 }

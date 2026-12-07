@@ -1292,7 +1292,6 @@
     "evolveLeft": "還能進化 {n} 次",
     "down": "失去戰鬥能力",
     "single": "單",
-    "dual": "雙",
-    "bannerToggle": "切換名牌方向"
+    "dual": "雙"
   }
 }
