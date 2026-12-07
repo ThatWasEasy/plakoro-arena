@@ -13,7 +13,7 @@
  *
  * 轉盤的數學全部在 data/hpDial.js，這裡只處理指標與畫面。
  */
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PlayerBanner from '../tournament/PlayerBanner.vue'
 import LanguageSwitcher from '../LanguageSwitcher.vue'
@@ -79,6 +79,61 @@ function hpOf(side, i, f) {
 function isOn(side, i) {
   return sel.value.side === side && sel.value.i === i
 }
+
+/* 名牌三段：朝對面 → 朝自己 → 收起來。
+   做成一顆按鈕輪流切，而不是三個選項，是因為這個角落只容得下一顆 —— 而且這三種
+   狀態本來就是一條線：先給別人看，想自己確認一下，看完就收起來把空間還給轉盤。 */
+const BANNER_MODES = ['away', 'toward', 'off']
+const bannerMode = ref('away')
+function cycleBanner() {
+  bannerMode.value = BANNER_MODES[(BANNER_MODES.indexOf(bannerMode.value) + 1) % BANNER_MODES.length]
+}
+
+const bannerShown = computed(() => isSignedIn.value && bannerMode.value !== 'off')
+
+/* ── 疊上去的東西要自己塞進空白，而不是叫圓讓位 ──────────────────────
+ *
+ * 圓的上限永遠是「上下兩排角色之間」那一段 —— 它頂到哪就是哪，不因為旁邊擺了什麼而
+ * 縮小。圓是內接的，所以必然留下空白：直放時在上下，橫放時在左右。QR／名牌與控制就
+ * 縮到剛好塞進那段空白。
+ *
+ * 用 JS 量而不是寫 CSS：要算的是「短邊決定的圓」跟「長邊」之間差多少，那是兩個軸互算
+ * 出來的值，CSS 的 calc 除不了長度。offsetWidth/Height 不含 transform，所以縮放之後
+ * 再量還是量到原本的大小，不會一路越縮越小。
+ */
+const stageRef = ref(null)
+const idRef = ref(null)
+const sideRef = ref(null)
+const idScale = ref(1)
+const ctrlScale = ref(1)
+
+function fitOverlays() {
+  const st = stageRef.value
+  if (!st) return
+  const w = st.clientWidth
+  const h = st.clientHeight
+  if (!w || !h) return
+  // 圓的直徑就是短邊，剩下的都是空白。
+  const slack = Math.abs(h - w) / 2
+  const vertical = h >= w
+  const fit = el => {
+    if (!el) return 1
+    const need = vertical ? el.offsetHeight : el.offsetWidth
+    return need ? Math.min(1, slack / need) : 1
+  }
+  idScale.value = fit(idRef.value)
+  ctrlScale.value = fit(sideRef.value)
+}
+
+let ro = null
+onMounted(() => {
+  ro = new ResizeObserver(fitOverlays)
+  ro.observe(stageRef.value)
+  fitOverlays()
+})
+onBeforeUnmount(() => ro?.disconnect())
+// 名牌收起／展開會改變那一落的高度，而 ResizeObserver 看的是轉盤那一格，它不會變。
+watch(() => bannerShown.value, () => nextTick(fitOverlays))
 
 /* ── 轉盤幾何 ───────────────────────────────────────────────────────── */
 const R = 86
@@ -203,15 +258,6 @@ function doReset() {
   theirs.value = theirs.value.map(resetFighter)
 }
 
-/* 名牌三段：朝對面 → 朝自己 → 收起來。
-   做成一顆按鈕輪流切，而不是三個選項，是因為這個角落只容得下一顆 —— 而且這三種
-   狀態本來就是一條線：先給別人看，想自己確認一下，看完就收起來把空間還給轉盤。 */
-const BANNER_MODES = ['away', 'toward', 'off']
-const bannerMode = ref('away')
-function cycleBanner() {
-  bannerMode.value = BANNER_MODES[(BANNER_MODES.indexOf(bannerMode.value) + 1) % BANNER_MODES.length]
-}
-
 const me = computed(() => ({
   playerKey: currentIdentity.value.code ? `code:${currentIdentity.value.code}` : 'local',
   name: currentIdentity.value.name || t('player.guest'),
@@ -226,7 +272,6 @@ const me = computed(() => ({
   events: 0,
   winRate: null
 }))
-const bannerShown = computed(() => isSignedIn.value && bannerMode.value !== 'off')
 
 /* 桌邊有人問「這是什麼 app」的時候，用講的要講一串網址，用掃的只要把手機轉過去。
    放在轉盤左邊而不是疊在上面：它是給別人掃的，不是給自己看的，不該跟血量搶中間。 */
@@ -258,7 +303,7 @@ function slotLabel(i) {
       </button>
     </div>
 
-    <div class="hp-stage" :class="{ 'no-banner': !bannerShown }">
+    <div ref="stageRef" class="hp-stage">
       <!-- 網站 QR、名牌、控制全部疊在轉盤這一層上，而不是跟它分一排。
            圓是「短邊決定」的，所以任何跟它並排的東西都直接從直徑上扣 —— QR 擺在旁邊
            就少掉約 60px 的圓。疊上去則不花錢：圓是內接的，長螢幕上下、寬螢幕左右一定
@@ -268,7 +313,7 @@ function slotLabel(i) {
       <!-- QR 與名牌疊成左上角的一落：QR 在上、名牌在下，兩張各自都是橫的。
            兩個都在回答「這是什麼、我是誰」，疊在一起讀是一件事；分在畫面上下兩端
            則要掃兩次。 -->
-      <div class="hp-id">
+      <div ref="idRef" class="hp-id" :style="{ '--s': idScale }">
         <img class="hp-qr" :src="qrSrc" alt="" loading="lazy" decoding="async">
         <div v-if="bannerShown" class="hp-banner" :class="{ flipped: bannerMode === 'away' }">
           <!-- lg 而不是預設尺寸：這張名牌是要給桌子對面的人讀的，閱讀距離跟拿在手上
@@ -327,7 +372,7 @@ function slotLabel(i) {
 
         <!-- 四顆排成 2×2 而不是一直排：疊成一column 有四個按鈕高，會把這一條撐到比
              名牌還高，轉盤就被擠掉那一截。擠在同一角，還是同一叢。 -->
-        <div class="hp-side">
+        <div ref="sideRef" class="hp-side" :style="{ '--s': ctrlScale }">
           <button class="hp-side-btn" :class="{ on: dual }" @click="dual = !dual">
             {{ dual ? t('hp.dual') : t('hp.single') }}
           </button>
@@ -404,34 +449,16 @@ function slotLabel(i) {
 }
 
 /* ── 轉盤那一層：左邊 QR、右邊轉盤 ─────────────────────────────── */
-/* 轉盤獨佔這一整格，其他東西疊上去。grid 單格而不是 flex 一排 —— 排在一起的話，
-   每一個鄰居都從圓的直徑上扣。
-
-   上下的 padding 是替疊上去的那兩叢「留位子」。看起來跟「不要擠壓圓」矛盾，其實不會：
-   圓取的是這一格的短邊，而高螢幕上短邊是寬度 —— 把高度讓掉一段，圓一點都不會變小。
-   只有在高度真的變成短邊（小螢幕、橫放）時這段 padding 才開始生效，而那正是沒讓位
-   就會把圓蓋住的時候。320×568 上原本名牌會壓在環的左上弧上，就是因為那裡的空白只有
-   72px，而 QR 加名牌疊起來有 108px。 */
+/* 轉盤獨佔這一整格，一點 padding 都沒有 —— 圓的上限永遠是上下兩排角色之間那一段，
+   頂到哪就是哪。疊上去的東西一律不准叫它讓位：上一版用 padding 替名牌留位子，320×568
+   上圓就從 258 掉到 204。改成那些東西自己縮到塞得進空白（見 fitOverlays）。 */
 .hp-stage {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  --qr-h: clamp(2.25rem, 13vw, 4rem);
-  --id-h: calc(var(--qr-h) + 0.375rem + 4.5rem);
-  /* 控制是 2×2：兩排 1.75rem 加中間 0.25rem，再加它自己跟下排之間的 0.375rem。 */
-  --ctrl-h: 4.125rem;
 }
-/* 名牌收起來時只要留 QR 的位子，圓就能拿回那一段。 */
-.hp-stage.no-banner { --id-h: var(--qr-h); }
 
-/* 只有直放才留位子。
-   橫放時短邊是高度，圓由高度決定，左右反而空一大片 —— 那兩叢自然就站在圓的兩側，
-   本來就不會疊到。這時候再從高度上讓一段，等於把唯一緊的那一邊又切掉：實測
-   844×390 上留完位子之後整個板子撐破，按鈕列被推出畫面。 */
-@media (orientation: portrait) {
-  .hp-stage { padding: var(--id-h) 0 var(--ctrl-h); }
-}
 /* 左上角那片空白上的一落：QR 在上、名牌在下，兩張都維持橫的。
    直向疊而不是並排：並排的話整落會變成 QR 加名牌那麼寬（320 的螢幕上超過三分之二
    個版面），而上下疊只佔名牌的寬度，右邊留給轉盤呼吸。 */
@@ -440,6 +467,9 @@ function slotLabel(i) {
   top: 0;
   left: 0;
   z-index: 2;
+  /* 縮放係數由 fitOverlays() 量出來。原點在左上角，縮小時往離圓最遠的方向收。 */
+  transform: scale(var(--s, 1));
+  transform-origin: top left;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -492,6 +522,9 @@ function slotLabel(i) {
 /* 四顆控制擠在角色 03 上方，排成 2×2。 */
 .hp-side {
   flex: none;
+  /* 同 .hp-id，原點在右下角。 */
+  transform: scale(var(--s, 1));
+  transform-origin: bottom right;
   display: grid;
   grid-template-columns: repeat(2, auto);
   gap: 0.25rem;
