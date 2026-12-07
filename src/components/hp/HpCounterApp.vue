@@ -107,6 +107,10 @@ let lastSnapped = 0
 // 圓盤正中央那塊不接受操作。數字就印在那裡，而越靠近圓心，一點點位移就會讓角度亂轉 ——
 // 手指放在數字上想看清楚，結果血量自己跑掉，是這種轉盤最惱人的一種。
 const DEAD_ZONE = 0.45
+/* 可按範圍的外緣。轉盤那一格現在比圓大得多（圓是內接的，長螢幕上下、寬螢幕左右都
+   留著空白），沒有外緣的話，按那片空白一樣會依角度改血量 —— 而那裡現在放著名牌與
+   QR，手指本來就會經過。環本身在 0.86，留到 1.2 讓圓邊緣外一點仍然按得到。 */
+const OUTER_LIMIT = 1.2
 
 function polarAt(e) {
   const r = dialRef.value.getBoundingClientRect()
@@ -122,7 +126,7 @@ function polarAt(e) {
 
 function onDown(e) {
   const { deg, radius } = polarAt(e)
-  if (radius < DEAD_ZONE) return
+  if (radius < DEAD_ZONE || radius > OUTER_LIMIT) return
 
   dragging.value = true
   // 點下去先跳到那個位置（絕對），之後再接著拖（相對累加）。兩種對應關係分得很開：
@@ -255,11 +259,15 @@ function slotLabel(i) {
     </div>
 
     <div class="hp-stage">
-      <!-- 網站 QR。排在轉盤左邊而不是疊上去：圓要是被蓋住一角，轉盤就少了一段可以按
-           的弧，而這張圖只是給桌邊的人掃，不該跟血量搶位置。 -->
+      <!-- 網站 QR、名牌、控制全部疊在轉盤這一層上，而不是跟它分一排。
+           圓是「短邊決定」的，所以任何跟它並排的東西都直接從直徑上扣 —— QR 擺在旁邊
+           就少掉約 60px 的圓。疊上去則不花錢：圓是內接的，長螢幕上下、寬螢幕左右一定
+           有一段空白，而那段空白正好夠放這些東西。
+           代價是「短邊與長邊差不多」的螢幕上它們會靠近圓，所以下面把可按範圍收了外緣
+           （OUTER_LIMIT），空白那一帶按下去不會改血量。 -->
       <img class="hp-qr" :src="qrSrc" alt="" loading="lazy" decoding="async">
 
-    <!-- 轉盤。touch-action: none 擋掉瀏覽器自己的捲動與下拉重新整理，不然在手機上
+      <!-- 轉盤。touch-action: none 擋掉瀏覽器自己的捲動與下拉重新整理，不然在手機上
          往下拖會變成刷新頁面而不是扣血。 -->
     <div
       ref="dialRef"
@@ -299,23 +307,19 @@ function slotLabel(i) {
       </div>
 
       <span v-if="tone === 'down'" class="hp-down">{{ t('hp.down') }}</span>
-    </div>
-    </div>
+      </div>
 
     <!-- 自己這一排，連同掛在它右上角的兩顆小控制。包一層是為了讓那兩顆能用
          `bottom: 100%` 貼在這一排的正上方 —— 用固定距離從畫面底部算的話，按鈕列
          的高度一變（例如換個語言字變兩行）就會疊在一起。 -->
-    <div class="hp-own">
-      <!-- 下排上方的一條：名牌貼左（角色 01 上方），四顆控制貼右（角色 03 上方）。
-           在流排版裡，不是絕對定位疊在轉盤上 —— 名牌有 192px 寬，疊上去會蓋掉圓圈
-           左下那一段可以按的弧。 -->
+      <!-- 名牌貼左（角色 01 正上方），四顆控制貼右（角色 03 正上方），一起壓在轉盤
+           層的最下緣。 -->
       <div class="hp-lower">
         <div v-if="bannerShown" class="hp-banner" :class="{ flipped: bannerMode === 'away' }">
           <!-- lg 而不是預設尺寸：這張名牌是要給桌子對面的人讀的，閱讀距離跟拿在手上
                完全不同，跟血量數字放大的理由是同一個。 -->
           <PlayerBanner :nameplate="me" size="lg" />
         </div>
-        <div v-else class="hp-banner-gap" />
 
         <!-- 四顆排成 2×2 而不是一直排：疊成一column 有四個按鈕高，會把這一條撐到比
              名牌還高，轉盤就被擠掉那一截。擠在同一角，還是同一叢。 -->
@@ -341,7 +345,9 @@ function slotLabel(i) {
           <LanguageSwitcher drop="up" />
         </div>
       </div>
+    </div>
 
+    <div class="hp-own">
       <div class="hp-roster">
         <button
           v-for="(f, i) in mine"
@@ -394,21 +400,20 @@ function slotLabel(i) {
 }
 
 /* ── 轉盤那一層：左邊 QR、右邊轉盤 ─────────────────────────────── */
+/* 轉盤獨佔這一整格，其他東西疊上去。grid 單格而不是 flex 一排 —— 排在一起的話，
+   每一個鄰居都從圓的直徑上扣。 */
 .hp-stage {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  display: flex;
-  /* stretch（預設）而不是 center：轉盤要靠拉滿這一層的高度才量得到自己有多大。
-     設成 center 的話它的高度回到內容撐出來的 0，而裡面的 SVG 是 height:100% ——
-     100% of 0，整個圓就消失了，只剩中間那兩個數字。 */
-  align-items: stretch;
-  gap: 0.5rem;
+  display: grid;
 }
-/* 掃得到就好，不跟轉盤搶。上限壓在 4rem：再大就開始吃圓的直徑，而圓才是這頁的主角。 */
+/* 疊在圓的左上角那片空白上。上限壓在 4rem：它是給別人掃的，不是這頁的主角。 */
 .hp-qr {
-  flex: none;
-  /* 這一層是 stretch 的（為了轉盤），所以 QR 要自己退出來，不然會被拉成一條。 */
-  align-self: center;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
   width: clamp(2.25rem, 13vw, 4rem);
   aspect-ratio: 1;
   border-radius: 0.25rem;
@@ -418,18 +423,23 @@ function slotLabel(i) {
   box-sizing: border-box;
 }
 
-/* ── 下排上方那一條：名牌貼左、控制貼右 ────────────────────────── */
+/* ── 疊在轉盤最下緣：名牌貼左、控制貼右 ────────────────────────── */
 .hp-lower {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 0.5rem;
-  padding-bottom: 0.375rem;
+  /* 自己不接事件，讓沒被子元素蓋到的地方還是轉盤的；子元素各自收回來。 */
+  pointer-events: none;
 }
+.hp-lower > * { pointer-events: auto; }
 .hp-banner { display: flex; }
 .hp-banner.flipped { transform: rotate(180deg); }
-/* 名牌收起來時留一個等高的空位，否則整個版面會往上跳一截，轉盤跟著改變大小。 */
-.hp-banner-gap { height: 4.5rem; }
 
 /* ── 角色排 ─────────────────────────────────────────────────────── */
 .hp-roster {
@@ -539,7 +549,6 @@ function slotLabel(i) {
 
 /* ── 轉盤 ──────────────────────────────────────────────────────── */
 .hp-dial {
-  flex: 1 1 0;
   min-width: 0;
   min-height: 0;
   position: relative;
@@ -593,7 +602,10 @@ function slotLabel(i) {
   /* 跟著轉盤那一格的短邊走，而不是跟著視窗。圓圈的大小是由那一格決定的，而那一格
      有多大，取決於上下兩排角色與按鈕列吃掉多少 —— 跟 vh 沒有固定的比例關係。
      橫放的時候就是這樣破的：vh 算出來 66px，圓圈卻只有 126px，兩個數字疊起來比圓還高。 */
-  font-size: clamp(1.25rem, 28cqmin, 5.5rem);
+  /* 23cqmin，不是更大。轉盤那一格現在整格都是它的，所以 cqmin 是整格的短邊，而字
+     能用的其實只有「圓內側的內接方框」—— 大約是短邊的 0.6 倍。照整格的比例放大會
+     直接頂到環上：28cqmin 時三位數寬 217px，而內接方框只有 212px。 */
+  font-size: clamp(1.25rem, 23cqmin, 5.5rem);
   font-weight: 900;
   line-height: 0.95;
   font-variant-numeric: tabular-nums;
