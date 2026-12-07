@@ -15,6 +15,9 @@
  */
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import PlayerBanner from '../tournament/PlayerBanner.vue'
+import { currentIdentity, isSignedIn } from '../../data/currentPlayer'
+import { resolveTitle } from '../../data/assetCatalogue'
 import {
   BASE_MAX, HP_STEP,
   angleForHp, canEvolve, createFighter, evolutionsLeft, evolve,
@@ -23,6 +26,25 @@ import {
 
 const emit = defineEmits(['back'])
 const { t } = useI18n()
+
+/* 自己的名牌，朝對面擺。手機平放在桌子中間時，對面的人除了血量之外看不到任何「你是誰」
+   —— 頭像、旗幟、稱號都是在賽事裡掙來的，而這是它們唯一會被別人看見的場合。
+   所以它跟上面那排角色一樣轉 180 度，給對手讀，不是給自己讀。
+
+   戰績那兩欄刻意不帶：要拿到得多打一支排行榜 API，而這裡要的是「你是誰」，不是戰績。
+   winRate 一定要明寫 null —— PlayerBanner 用 `!== null` 判斷要不要畫那一欄，傳
+   undefined 的話會印出「勝率 undefined%」。 */
+const me = computed(() => ({
+  playerKey: currentIdentity.value.code ? `code:${currentIdentity.value.code}` : 'local',
+  name: currentIdentity.value.name || t('player.guest'),
+  code: currentIdentity.value.code,
+  avatar: currentIdentity.value.avatar,
+  background: currentIdentity.value.background,
+  title: resolveTitle(currentIdentity.value.titleId),
+  medals: { gold: 0, silver: 0, bronze: 0 },
+  events: 0,
+  winRate: null
+}))
 
 const SLOTS = 3
 const fighters = ref(Array.from({ length: SLOTS }, (_, i) => createFighter(i)))
@@ -162,6 +184,14 @@ function slotLabel(i) {
 
 <template>
   <div class="hp-board">
+    <!-- 名牌與角色排各自轉 180 度，而不是包在同一個轉過的容器裡：各自轉的話 DOM 順序
+         就是畫面上下的順序，名牌在上、角色排在下；包在一起轉會把兩者的上下顛倒過來。 -->
+    <div v-if="isSignedIn" class="hp-banner flipped">
+      <!-- lg 而不是預設尺寸：這張名牌是要給桌子對面的人讀的，閱讀距離跟拿在手上
+           完全不同，跟血量數字放大的理由是同一個。 -->
+      <PlayerBanner :nameplate="me" size="lg" />
+    </div>
+
     <!-- 對面那一排。整排一起轉 180 度，所以位置關係跟桌上一致。 -->
     <div class="hp-roster flipped">
       <button
@@ -274,6 +304,15 @@ function slotLabel(i) {
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* 名牌置中。寬度是由 PlayerBanner 自己的 --h 推出來的（8:3），這裡不碰寬高 ——
+   它的註解寫得很清楚：從外面覆寫會把比例弄壞。 */
+.hp-banner {
+  flex: none;
+  display: flex;
+  justify-content: center;
+}
+.hp-banner.flipped { transform: rotate(180deg); }
 
 /* ── 角色排 ─────────────────────────────────────────────────────── */
 .hp-roster {
