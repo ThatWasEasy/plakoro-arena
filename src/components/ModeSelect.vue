@@ -44,6 +44,9 @@ const MODES = [
   // checking on progress doesn't mean turning the admin cards on first.
   { key: 'online', comingSoon: true },
   { key: 'duel' },
+  // 緊跟著對戰模式：這是對戰「當下」會打開的東西，跟前面那些賽前查資料的工具不同類。
+  // 手機會被平放在桌子中間，所以它離兩個人的手都要近，排在第一列才拿得到。
+  { key: 'hpCounter' },
   { key: 'solo' },
   { key: 'diceBuilder' },
   // Hidden 2026-08-28: the market data behind it isn't maintainable by hand yet — most listing

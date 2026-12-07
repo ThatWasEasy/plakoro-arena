@@ -180,7 +180,8 @@
     "adminSales": "手帳の売上",
     "adminCoupons": "クーポン",
     "adminNotice": "お知らせ管理",
-    "adminTicker": "ティッカー"
+    "adminTicker": "ティッカー",
+    "hpCounter": "HPカウンター"
   },
   "admin": {
     "switchTitle": "アカウント管理",
@@ -1280,5 +1281,13 @@
       "status": "状態",
       "room": "部屋"
     }
+  },
+  "hp": {
+    "slot": "キャラ",
+    "reset": "全てリセット",
+    "resetConfirm": "もう一度",
+    "evolve": "進化 +30",
+    "evolveLeft": "あと {n} 回",
+    "down": "ひんし"
   }
 }
