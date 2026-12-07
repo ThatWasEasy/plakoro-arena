@@ -1283,7 +1283,7 @@
     }
   },
   "hp": {
-    "slot": "CHARACTER",
+    "slot": "CHAR",
     "reset": "Reset all",
     "resetConfirm": "Tap again",
     "evolve": "Evolve +30",

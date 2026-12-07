@@ -4,6 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { setLocale, SUPPORTED_LOCALES } from '../i18n'
 import Icon from './Icon.vue'
 
+/* 選單往上或往下開。預設往下（右上角那顆的情境），但放在畫面下半部時往下開會被
+   容器的 overflow 裁掉 —— 血量計算器那一頁整個板子是 overflow:hidden（它靠不捲動
+   來保證血量不會被捲走），選單掉出去就只剩半截。 */
+defineProps({ drop: { type: String, default: 'down' } })
+
 const { t, locale } = useI18n()
 const LABELS = { ja: '日本語', en: 'English', 'zh-TW': '繁體中文' }
 
@@ -27,7 +32,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocClick))
 <template>
   <div ref="root" class="lang-switcher">
     <button class="lang-globe-btn" :aria-label="t('app.language')" @click="open = !open"><Icon name="globe" /></button>
-    <div v-if="open" class="lang-menu">
+    <div v-if="open" class="lang-menu" :class="`drop-${drop}`">
       <button
         v-for="loc in SUPPORTED_LOCALES"
         :key="loc"
@@ -59,7 +64,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocClick))
 
 .lang-menu {
   position: absolute;
-  top: calc(100% + 0.25rem);
   right: 0;
   display: flex;
   flex-direction: column;
@@ -70,6 +74,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocClick))
   box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, .3);
   white-space: nowrap;
 }
+.lang-menu.drop-down { top: calc(100% + 0.25rem); }
+.lang-menu.drop-up { bottom: calc(100% + 0.25rem); }
+
 .lang-menu-item {
   border: none;
   border-radius: 0.3125rem;

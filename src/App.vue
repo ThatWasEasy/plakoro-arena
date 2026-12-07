@@ -202,7 +202,10 @@ onBeforeUnmount(uninstallButtonSfx)
   <div id="stage">
     <div id="app">
       <PlayerChip v-if="mode === null" @open="openMode(isSignedIn ? 'profile' : 'login')" />
-      <GlobalTopBar />
+      <!-- 血量計算器把音量與語言搬進自己右下角那叢控制裡（見 HpCounterApp.vue）：
+           那一頁的右上角是對手那排角色的位置，而這兩顆是「我」在用的。這是唯一的
+           例外，所以判斷寫在這裡，不是寫進 GlobalTopBar 讓它去猜哪些模式該躲。 -->
+      <GlobalTopBar v-if="mode !== 'hpCounter'" />
       <MusicPlayer v-if="showMusicPlayer" />
       <button
         v-if="canExitToHome"
