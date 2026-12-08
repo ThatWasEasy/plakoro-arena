@@ -218,7 +218,11 @@ const tempoPriceRows = computed(() => {
 
 // 對手那張表是「對最強幾隻的平均」，因為對手是誰不知道。自己少一顆骰值多少則沒有未知數
 // —— 選了誰、帶了哪組骰子，這個畫面上都有，所以針對自己的效果用算得出來的那個數字。
-// 一組骰子一份；牌組只有四張，比整張對手表便宜兩個數量級，不用延後到 paint 之後。
+// 一組骰子一份，每一列讀到才算。三顆骰的角色一組只要幾毫秒；最終型的「多兩顆骰」要窮舉
+// 七顆，一組約四分之一秒，只有讀到那一列（設定面板的換算表、噴火龍的烈焰加速）才會付。
+//
+// 「少一顆」「多兩顆」的基準是這隻角色平常擲幾顆（selfDiceValues 的預設），不是這一組裝了
+// 幾顆 —— 排行表用的是同一個預設，從那邊跳過來的數字才對得上。
 const selfTempoPerSet = computed(() => {
   const character = selectedCharacter.value
   if (!character || !tempoTable.value) return props.sets.map(() => null)

@@ -28,7 +28,7 @@
 // One more thing it does NOT do: average over everybody. See REFERENCE_COUNT.
 import { enumerateRolls, forcedRerollRolls } from './energyPayment'
 import { ASSUMED_ENEMY_LAST_DAMAGE, suggestedBuild } from './suggestedDice'
-import { sustainableValue, DECK_SIZE, NORMAL_DICE } from './turnValue'
+import { sustainableValue, DECK_SIZE, NORMAL_DICE, normalDiceFor } from './turnValue'
 import { moveExpectedValue } from './moveExpectedValue'
 
 // The first turn of a game throws 2 dice, which this doesn't model — a denial on turn one is
@@ -53,7 +53,7 @@ export const REFERENCE_COUNT = 5
 
 // What the owner can sustain, under whatever restriction is being priced. The no-repeat
 // rule applies to them as much as to anyone, so this is their best two alternating.
-function bestCommittable(deck, dice, table, { dieCount = NORMAL_DICE, charaDiceInPlay = true, charaDieRerolls = 0, forcedRerolls = 0, rerollCache = null, nullifyDamage = false, bannedId = null, countDefensiveValue = true } = {}) {
+function bestCommittable(deck, dice, table, { normalDice = NORMAL_DICE, dieCount = normalDice, charaDiceInPlay = true, charaDieRerolls = 0, forcedRerolls = 0, rerollCache = null, nullifyDamage = false, bannedId = null, countDefensiveValue = true } = {}) {
   if (dieCount <= 0) return 0
   const rolls = enumerateRolls(dice.slice(0, dieCount))
   const scores = []
@@ -63,7 +63,7 @@ function bestCommittable(deck, dice, table, { dieCount = NORMAL_DICE, charaDiceI
     // 上面那份 rolls。
     const result = moveExpectedValue(mv, {
       rolls: forcedRerolls > 0 ? rerolledFor(mv, dice.slice(0, dieCount), forcedRerolls, rerollCache) : rolls,
-      enemyDice: dice.slice(0, NORMAL_DICE),
+      enemyDice: dice.slice(0, normalDice),
       charaDiceInPlay,
       charaDieRerolls,
       tempoValues: table,
@@ -165,6 +165,27 @@ function tableFromPass(roster, previous, countDefensiveValue) {
   return out
 }
 
+// 一個物件，每個欄位第一次被讀的時候才呼叫對應的函式，之後回同一個值。欄位照樣列舉得
+// 到，所以展開或序列化會把每一列都算出來 —— 結果一樣，只是省不到時間。
+function lazyValues(compute) {
+  const out = {}
+  Object.keys(compute).forEach(key => {
+    let value
+    let done = false
+    Object.defineProperty(out, key, {
+      enumerable: true,
+      get() {
+        if (!done) {
+          value = compute[key]()
+          done = true
+        }
+        return value
+      }
+    })
+  })
+  return out
+}
+
 /**
  * 同一個問題，但問的是自己：少一顆骰、少兩顆骰、多一顆骰，對「這一副牌組、這一組骰子」
  * 值多少 HP。
@@ -178,27 +199,32 @@ function tableFromPass(roster, previous, countDefensiveValue) {
  *
  * @param {object} character  一筆角色資料，`moves` 是招式 id 陣列
  * @param {object} movesById  全部招式，以 id 為鍵
- * @param {Array}  dice       這個人實際帶的骰子。不足 MAX_DICE 顆時補最後一顆 —— 要加骰
+ * @param {Array}  dice       這個人實際帶的骰子。不足 normalDice + 2 顆時補最後一顆 —— 要加骰
  *   就得先知道加的是什麼骰，而最接近的猜測是「再來一顆跟現在同款的」。
  * @param {object} table      對手表，給裡層估值用
+ * @param {number} [options.normalDice]  這個人平常一回合擲幾顆，預設是這隻角色自己的顆數
+ *   （normalDiceFor），不是 `dice` 的長度 —— 玩家可以把一組裝到七顆，拿七顆當基準的話
+ *   「多兩顆」要窮舉到 6^9。「少一顆」「多一顆」都是相對這個數字說的：進化到最終型的角色
+ *   平常擲 5 顆，她少兩顆是剩 3 顆，不是剩 1 顆。
  * @returns {object|null} denyDice1 / denyDice2 / denyCharaDie / gainDice1 / gainDice2 /
  *   rerollCharaDie1 / rerollCharaDie2
  */
 export function selfDiceValues(character, movesById, dice, table, options = {}) {
-  const { countDefensiveValue = true } = options
+  const { countDefensiveValue = true, normalDice = normalDiceFor(character) } = options
   const moveList = (character?.moves || []).map(id => movesById[id]).filter(Boolean)
   if (moveList.length === 0 || !dice || dice.length === 0) return null
 
-  const padded = dice.slice(0, MAX_DICE)
-  while (padded.length < MAX_DICE) padded.push(padded[padded.length - 1])
+  const maxDice = normalDice + 2
+  const padded = dice.slice(0, maxDice)
+  while (padded.length < maxDice) padded.push(padded[padded.length - 1])
 
-  const rolls = enumerateRolls(padded.slice(0, NORMAL_DICE))
+  const rolls = enumerateRolls(padded.slice(0, normalDice))
   const deck = moveList
     .map(mv => ({
       mv,
       ev: moveExpectedValue(mv, {
         rolls,
-        enemyDice: padded.slice(0, NORMAL_DICE),
+        enemyDice: padded.slice(0, normalDice),
         tempoValues: table,
         countDefensiveValue,
         enemyLastDamage: ASSUMED_ENEMY_LAST_DAMAGE
@@ -208,22 +234,26 @@ export function selfDiceValues(character, movesById, dice, table, options = {}) 
     .slice(0, DECK_SIZE)
     .map(entry => entry.mv)
 
-  const at = opts => bestCommittable(deck, padded, table, { ...opts, countDefensiveValue })
-  const base = at({})
+  const at = opts => bestCommittable(deck, padded, table, { normalDice, ...opts, countDefensiveValue })
   // 下限 0，跟 referenceMean 同一個理由：限制不會反過來付錢給承受的人，負號只會是
   // 「這副牌組根本用不到那顆骰」的浮點雜訊。
   const drop = v => Math.max(0, v)
-  return {
-    denyDice1: drop(base - at({ dieCount: NORMAL_DICE - 1 })),
-    denyDice2: drop(base - at({ dieCount: NORMAL_DICE - 2 })),
-    denyCharaDie: drop(base - at({ charaDiceInPlay: false })),
-    gainDice1: drop(at({ dieCount: NORMAL_DICE + 1 }) - base),
-    gainDice2: drop(at({ dieCount: MAX_DICE }) - base),
+  let base = null
+  const baseline = () => (base === null ? (base = at({})) : base)
+  // 每一列都是被讀到才算，算過就留著。大多數角色的招式只會問其中一兩列，而「多兩顆骰」
+  // 那一列要把骰面窮舉到 normalDice + 2 顆：三顆骰的角色是 6^5，進化到最終型是 6^7，
+  // 一隻就要三分之一秒 —— 替一張沒有任何招式會讀的數字付這個時間不值得。
+  return lazyValues({
+    denyDice1: () => drop(baseline() - at({ dieCount: normalDice - 1 })),
+    denyDice2: () => drop(baseline() - at({ dieCount: normalDice - 2 })),
+    denyCharaDie: () => drop(baseline() - at({ charaDiceInPlay: false })),
+    gainDice1: () => drop(at({ dieCount: normalDice + 1 }) - baseline()),
+    gainDice2: () => drop(at({ dieCount: maxDice }) - baseline()),
     // 重擲是加法，量的是同一副牌組在命中率提高後多賺多少 —— 跟 denyCharaDie 量的
     // 「骰子沒了得換招」不是同一件事，所以分開測。
-    rerollCharaDie1: drop(at({ charaDieRerolls: 1 }) - base),
-    rerollCharaDie2: drop(at({ charaDieRerolls: 2 }) - base)
-  }
+    rerollCharaDie1: () => drop(at({ charaDieRerolls: 1 }) - baseline()),
+    rerollCharaDie2: () => drop(at({ charaDieRerolls: 2 }) - baseline())
+  })
 }
 
 /**

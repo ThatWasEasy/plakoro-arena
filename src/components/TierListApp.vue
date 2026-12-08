@@ -168,7 +168,8 @@ const showNotes = ref(false)
               from: 'tierList',
               characterId: row.character.id,
               mainType: row.mainType,
-              secondaryType: row.secondaryType
+              secondaryType: row.secondaryType,
+              diceCount: row.diceCount
             })"
           >🎲</button>
         </div>

@@ -480,14 +480,15 @@ const showProbTable = ref(false)
 const showMoveOdds = ref(false)
 const showPartsPlan = ref(false)
 
-// Opened from the tier list: set A becomes the three pure dice that ranking assumed, and the
+// Opened from the tier list: set A becomes the pure dice that ranking assumed — as many of
+// them as it assumed, which is more than three for an evolved character — and the
 // odds view opens straight onto that character. Rebuilding the dice is the point — the figure
 // the player tapped was computed on this build, and landing them on whatever dice happened to
 // be left in the builder would show them a different number for the move they came to read.
 if (props.openOdds) {
   const die = pureDie(props.openOdds.mainType, props.openOdds.secondaryType)
   const set = sets.value[0]
-  set.dice = [cloneDie(die), cloneDie(die), cloneDie(die)]
+  set.dice = Array.from({ length: Math.min(props.openOdds.diceCount || 3, MAX_DICE) }, () => cloneDie(die))
   // Identical by construction, so the mirror locks say so rather than leaving three dice that
   // merely happen to match until the player edits one.
   set.sameAsDie1 = set.dice.slice(1).map(() => true)

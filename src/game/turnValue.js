@@ -18,6 +18,22 @@ export const SUSTAINABLE_SLOTS = 2
 // A normal turn throws 3 energy dice; the first turn of a game throws 2.
 export const NORMAL_DICE = 3
 
+/**
+ * How many energy dice this character throws on a normal turn.
+ *
+ * Each evolution adds one: 3 for a basic, 4 for a middle stage, 5 for a final one. The
+ * printed costs grow with it — a final stage's moves ask for 4 to 8 energy — so measuring an
+ * evolved character on three dice doesn't describe a weak character, it describes one that
+ * can't pay for its own cards. Anything that reasons about a character "on their own dice"
+ * has to start from this number rather than from NORMAL_DICE.
+ *
+ * @param {object} character  a roster entry; `stage` is how many times it has evolved
+ *                            (see evolution.js), missing meaning none
+ */
+export function normalDiceFor(character) {
+  return NORMAL_DICE + ((character && character.stage) || 0)
+}
+
 // How many moves a player brings to a battle. Not used for deck-building here, but the
 // tempo pricing below needs to know what an opponent's "best four moves" look like, and
 // a deck is defined the same way everywhere this model looks at it.

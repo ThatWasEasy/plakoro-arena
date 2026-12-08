@@ -11,6 +11,7 @@
 // takes both sockets and whichever fixed face can hold it; the secondary fills the other
 // face, chosen the same way from the pool that face is limited to.
 import { CONVEX_TYPES, CONCAVE_TYPES } from './diceParts'
+import { normalDiceFor } from './turnValue'
 
 export const COLORLESS = '無色'
 
@@ -55,11 +56,12 @@ export function pureDie(mainType, secondaryType) {
 /**
  * @param {object} character  a roster entry, with `moves` as a list of ids
  * @param {object} movesById  every move, keyed by id
- * @param {number} [count]    how many dice to return (a normal turn throws 3)
+ * @param {number} [count]    how many dice to return. Defaults to what this character throws
+ *                            on a normal turn, which is 3 only until it evolves.
  * @returns {{mainType, secondaryType, dice, moveList}|null} null if the character has no
  *          moves, or none that name a type — nothing to build towards.
  */
-export function suggestedBuild(character, movesById, count = 3) {
+export function suggestedBuild(character, movesById, count = normalDiceFor(character)) {
   const moveList = (character.moves || []).map(id => movesById[id]).filter(Boolean)
   if (moveList.length === 0) return null
 

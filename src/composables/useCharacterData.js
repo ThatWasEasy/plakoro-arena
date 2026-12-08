@@ -4,6 +4,7 @@ import { i18n } from '../i18n'
 import { asset } from '../data/assetPath'
 import cards from '../data/cards.json'
 import { reportEffectCoverage } from '../game/effectCoverage'
+import { evolutionStages } from '../game/evolution'
 import translationsEn from '../data/translations/en.json'
 import translationsZhTW from '../data/translations/zh-TW.json'
 
@@ -111,6 +112,8 @@ wazaRaw.forEach(w => {
   }
 })
 
+const STAGE_BY_ID = evolutionStages(charaRaw, wazaRaw)
+
 const CHARACTERS_BASE = charaRaw.map(c => {
   const name = cleanKey(c.name)
   const charaMoves = Object.values(MOVES_BASE)
@@ -127,6 +130,9 @@ const CHARACTERS_BASE = charaRaw.map(c => {
     type: c.type,
     weaknesses: buildWeaknesses(c),
     hp: parseInt(c.HP, 10) || 100,
+    // 進化過幾次（0／1／2）。一回合擲幾顆能量骰是從這裡算的 —— 見 turnValue.js 的
+    // normalDiceFor。
+    stage: STAGE_BY_ID.get(cleanKey(c.id)) || 0,
     // 只存相對路徑，網址留到 localizedCharacters 裡才用 asset() 組 —— 在這裡組的話
     // 低流量模式的開關會被定死在模組載入的那一刻，之後切換不會生效。
     imagePath: `image/CHARA/${name}.jpg`,
