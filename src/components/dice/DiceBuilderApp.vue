@@ -480,18 +480,25 @@ const showProbTable = ref(false)
 const showMoveOdds = ref(false)
 const showPartsPlan = ref(false)
 
-// Opened from the tier list: set A becomes the pure dice that ranking assumed — as many of
-// them as it assumed, which is more than three for an evolved character — and the
+// Opened from the tier list: set A becomes the very dice that ranking assumed — as many of
+// them as it assumed, which is more than three for an evolved character, and not always one
+// die repeated — and the
 // odds view opens straight onto that character. Rebuilding the dice is the point — the figure
 // the player tapped was computed on this build, and landing them on whatever dice happened to
 // be left in the builder would show them a different number for the move they came to read.
 if (props.openOdds) {
   const die = pureDie(props.openOdds.mainType, props.openOdds.secondaryType)
   const set = sets.value[0]
-  set.dice = Array.from({ length: Math.min(props.openOdds.diceCount || 3, MAX_DICE) }, () => cloneDie(die))
-  // Identical by construction, so the mirror locks say so rather than leaving three dice that
-  // merely happen to match until the player edits one.
-  set.sameAsDie1 = set.dice.slice(1).map(() => true)
+  const assumed = Array.isArray(props.openOdds.dice) && props.openOdds.dice.length > 0
+    ? props.openOdds.dice
+    : Array.from({ length: props.openOdds.diceCount || 3 }, () => die)
+  set.dice = assumed.slice(0, MAX_DICE).map(cloneDie)
+  // Where a die matches the first, the mirror lock says so rather than leaving dice that
+  // merely happen to match until the player edits one. A die the ranking chose to differ —
+  // the one かくとう die among カメックス's water — has to stay unlocked, or the first edit
+  // to die 1 would overwrite it.
+  const firstKey = JSON.stringify(set.dice[0])
+  set.sameAsDie1 = set.dice.slice(1).map(other => JSON.stringify(other) === firstKey)
   showMoveOdds.value = true
 }
 

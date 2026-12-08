@@ -771,7 +771,7 @@
     "hint": "Each Pokémon on three pure dice built for them (four for a middle stage, five for a final one), scored by alternating their {n} best moves",
     "calculating": "working…",
     "fewMoves": "this Pokémon has only {n} moves",
-    "assumptions": "Every Pokémon is assumed to throw three pure dice of whichever type its own moves ask for most — four once it has evolved once, five once it has evolved twice. Weakness and the opposing Pokémon are left out. Tap a row to see the moves behind the figure.",
+    "assumptions": "Every Pokémon is assumed to throw the three pure dice its best two alternating moves are worth the most on — each die is pure, but the three need not share a type. Each evolution adds one die to the throw (four, then five): the dice already there stay, and the new one is whichever suits the form it has just become. Weakness and the opposing Pokémon are left out. Tap a row to see the moves behind the figure.",
     "countIndirect": "Count worth that is not damage (reduction, denial)",
     "metricTopN": "Top {n} average",
     "metricPerTurn": "Per turn",

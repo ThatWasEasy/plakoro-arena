@@ -4,7 +4,7 @@ import { i18n } from '../i18n'
 import { asset } from '../data/assetPath'
 import cards from '../data/cards.json'
 import { reportEffectCoverage } from '../game/effectCoverage'
-import { evolutionStages } from '../game/evolution'
+import { evolutionLines, evolutionStages } from '../game/evolution'
 import translationsEn from '../data/translations/en.json'
 import translationsZhTW from '../data/translations/zh-TW.json'
 
@@ -113,6 +113,7 @@ wazaRaw.forEach(w => {
 })
 
 const STAGE_BY_ID = evolutionStages(charaRaw, wazaRaw)
+const LINE_BY_ID = evolutionLines(charaRaw, wazaRaw)
 
 const CHARACTERS_BASE = charaRaw.map(c => {
   const name = cleanKey(c.name)
@@ -149,6 +150,15 @@ const CHARACTERS_BASE = charaRaw.map(c => {
     // a card people want to look up.
     battleReady: c.battle_ready !== false
   }
+})
+
+// 進化型另外記著它進化前每一個型態的招式，種子排最前面：預設骰是照進化的順序一顆一顆
+// 決定的（suggestedDice.js），而那邊只拿得到一隻角色，看不到整份名冊。要等每一隻的 moves
+// 都排好才接得起來，所以是第二趟。
+const MOVES_BY_CHARACTER_ID = new Map(CHARACTERS_BASE.map(c => [c.id, c.moves]))
+CHARACTERS_BASE.forEach(c => {
+  const earlier = (LINE_BY_ID.get(c.id) || []).slice(0, -1)
+  if (earlier.length > 0) c.lineage = earlier.map(id => MOVES_BY_CHARACTER_ID.get(id) || [])
 })
 
 /**

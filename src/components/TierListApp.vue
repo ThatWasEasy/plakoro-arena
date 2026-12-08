@@ -169,7 +169,8 @@ const showNotes = ref(false)
               characterId: row.character.id,
               mainType: row.mainType,
               secondaryType: row.secondaryType,
-              diceCount: row.diceCount
+              diceCount: row.diceCount,
+              dice: row.dice
             })"
           >🎲</button>
         </div>

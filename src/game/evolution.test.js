@@ -69,3 +69,14 @@ describe('一回合擲幾顆能量骰', () => {
     expect(suggestedBuild({ type: 'ほのお', moves: ['m1'], stage: 2 }, movesById, 3).dice.length).toBe(3)
   })
 })
+
+describe('進化線', () => {
+  it('從種子排到自己，沒進化過的只有自己', async () => {
+    const { evolutionLines } = await import('./evolution')
+    const lines = evolutionLines(cards.chara, cards.waza)
+    expect(lines.get('ESC03-003')).toEqual(['STC03-001', 'ESC03-002', 'ESC03-003'])
+    expect(lines.get('ESC03-002')).toEqual(['STC03-001', 'ESC03-002'])
+    expect(lines.get('STC03-001')).toEqual(['STC03-001'])
+    expect(lines.get('STC11-001')).toEqual(['STC11-001'])
+  })
+})
