@@ -2,7 +2,7 @@
 // them (see suggestedDice.js) — comparing a roster on one shared build mostly reports whose
 // type that build happened to be.
 //
-// The hard part is the eight printed moves that only pay out under a condition. Scoring them
+// The hard part is the nine printed moves that only pay out under a condition. Scoring them
 // as if the condition never holds understates a character built around one; scoring them as
 // if it always holds is worse, since three of ルカリオ's four best moves want it to be losing
 // and it would ride that to the top of the table. What separates the two cases is who
@@ -44,7 +44,19 @@ export const METRIC_PER_TURN = 'perTurn'
 
 // The HP thresholds the printed moves actually key off, high to low. Bands are the gaps
 // between them, plus everything above the highest.
-const HP_THRESHOLDS = [80, 40]
+//
+// Read off the moves rather than listed here. The list used to be [80, 40], which was every
+// threshold in print until カメックス's ハイドロアンガー arrived asking for 50: its frequency
+// was looked up, wasn't there, and the move scored NaN — which then poisoned the average of
+// any rotation that reached it and the ordering of everything sorted alongside it.
+function hpThresholdsOf(moveLists) {
+  const found = new Set()
+  moveLists.forEach(moveList => moveList.forEach(mv => {
+    const premise = premiseOf(mv)
+    if (premise && premise.kind === 'hp') found.add(premise.threshold)
+  }))
+  return [...found].sort((a, b) => b - a)
+}
 
 function premiseOf(mv) {
   const types = [mv.effectType, ...mv.chara.map(ce => ce.type)]
@@ -68,23 +80,23 @@ function premiseOf(mv) {
  * frequency directly. A dice failure is just the move a player committed to going unpaid,
  * which is one minus the success rate of the move they'd have picked.
  */
-function premiseFrequencies(entries) {
+function premiseFrequencies(entries, thresholds) {
   const damagePerTurn = entries.reduce((sum, e) => sum + e.bestPlain, 0) / entries.length
   const successRate = entries.reduce((sum, e) => sum + e.bestPlainSuccess, 0) / entries.length
 
   const atOrBelow = {}
-  HP_THRESHOLDS.forEach(threshold => { atOrBelow[threshold] = 0 })
+  thresholds.forEach(threshold => { atOrBelow[threshold] = 0 })
   let turns = 0
   if (damagePerTurn > 0) {
     entries.forEach(({ character }) => {
       for (let hp = character.hp; hp > 0; hp -= damagePerTurn) {
         turns += 1
-        HP_THRESHOLDS.forEach(threshold => { if (hp <= threshold) atOrBelow[threshold] += 1 })
+        thresholds.forEach(threshold => { if (hp <= threshold) atOrBelow[threshold] += 1 })
       }
     })
   }
   const hpAtOrBelow = {}
-  HP_THRESHOLDS.forEach(threshold => {
+  thresholds.forEach(threshold => {
     hpAtOrBelow[threshold] = turns > 0 ? atOrBelow[threshold] / turns : 0
   })
   return { hpAtOrBelow, diceMissed: 1 - successRate, damagePerTurn }
@@ -92,18 +104,18 @@ function premiseFrequencies(entries) {
 
 // Every HP band a game passes through, with how much of the game is spent in it. Ordered
 // from healthy to nearly dead so the detail view reads as the game does.
-function hpBands(freq) {
-  const bands = []
-  let covered = 0
-  const ascending = [...HP_THRESHOLDS].sort((a, b) => a - b)
+function hpBands(freq, thresholds) {
+  const ascending = [...thresholds].sort((a, b) => a - b)
   const cumulative = ascending.map(threshold => freq.hpAtOrBelow[threshold])
-  bands.push({ hp: null, above: true, weight: Math.max(0, 1 - cumulative[cumulative.length - 1]) })
+  // No move keys off HP at all: the whole game is one band.
+  const belowAny = cumulative.length > 0 ? cumulative[cumulative.length - 1] : 0
+  const bands = [{ hp: null, above: true, weight: Math.max(0, 1 - belowAny) }]
   for (let i = ascending.length - 1; i >= 0; i--) {
     const below = i > 0 ? cumulative[i - 1] : 0
     bands.push({ hp: ascending[i], weight: Math.max(0, cumulative[i] - below) })
-    covered += 1
   }
-  return bands.filter(band => band.weight > 0 || covered === 0)
+  const lived = bands.filter(band => band.weight > 0)
+  return lived.length > 0 ? lived : [bands[0]]
 }
 
 export function rankCharacters(characters, movesById, options = {}) {
@@ -149,8 +161,9 @@ export function rankCharacters(characters, movesById, options = {}) {
     .filter(Boolean)
 
   if (entries.length === 0) return []
-  const freq = premiseFrequencies(entries)
-  const bands = hpBands(freq)
+  const thresholds = hpThresholdsOf(entries.map(entry => entry.build.moveList))
+  const freq = premiseFrequencies(entries, thresholds)
+  const bands = hpBands(freq, thresholds)
 
   return entries
     .map(entry => {
