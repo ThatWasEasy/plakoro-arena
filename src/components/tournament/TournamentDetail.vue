@@ -555,7 +555,8 @@ function generateNextRound() {
   <div class="board select-board" style="display:flex; flex-direction:column; min-height:0;">
     <!-- Title and view tabs share a row — a separate tab row ate into the vertical space the
          main content area needed. The title shrinks/truncates first if the two don't both fit. -->
-    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.375rem; flex-shrink:0; padding:0.375rem 0.625rem 0.25rem;">
+    <!-- 左邊多留 1rem：左上角是 App.vue 的回首頁鍵，靠左對齊的標題（點了會進編輯）不讓它蓋住。 -->
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.375rem; flex-shrink:0; padding:0.375rem 0.625rem 0.25rem 1.625rem;">
       <input
         v-if="editingName"
         v-model="nameDraft"

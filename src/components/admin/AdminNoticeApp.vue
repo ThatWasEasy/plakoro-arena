@@ -6,6 +6,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { deleteAnnouncement, getHandbookTiers, listAnnouncements, saveAnnouncement } from '../../data/adminApi'
 import { adminToken } from '../../data/adminSession'
+import { holdHomeExit } from '../../data/homeExit'
 
 const emit = defineEmits(['back'])
 const { t } = useI18n()
@@ -14,6 +15,9 @@ const list = ref([])
 const busy = ref(false)
 const error = ref('')
 const editing = ref(null)
+// 編輯中底下的「返回」會換成「儲存／取消」；左上角的回首頁鍵也跟著收起來，不給草稿
+// 一條不用決定就能離開的路。見 data/homeExit.js。
+holdHomeExit(() => !!editing.value)
 
 async function run(fn) {
   busy.value = true

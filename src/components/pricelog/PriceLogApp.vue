@@ -388,7 +388,8 @@ function relativeTime(iso) {
 
   <!-- detail -->
   <div v-else class="board select-board" style="overflow-y:auto; align-items:center;">
-    <div style="width:100%; max-width:40rem; padding:0.5rem 0.625rem 0; display:flex; align-items:center; gap:0.5rem;">
+    <!-- 左邊多留 1rem 給 App.vue 左上角的回首頁鍵：這排是靠左的，商品圖正好落在那個角落。 -->
+    <div style="width:100%; max-width:40rem; padding:0.5rem 0.625rem 0 1.625rem; display:flex; align-items:center; gap:0.5rem;">
       <div style="width:2.5rem; height:2.5rem; border-radius:0.5rem; overflow:hidden; background:#fff; flex-shrink:0;">
         <img :src="productImage(selected.product)" class="img-icon" :alt="selected.title">
       </div>

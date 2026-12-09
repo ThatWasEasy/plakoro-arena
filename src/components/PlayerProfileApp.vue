@@ -816,7 +816,9 @@ function handleSignOut() {
   width: 100%;
   max-width: 30rem;
   margin: 0.625rem auto 0.5rem;
-  padding: 0 0.75rem;
+  /* 左右各 1.625rem 而不是 0.75rem：直握時最左那一格會落在 App.vue 左上角的回首頁鍵底下。
+     兩邊一起加，這條分段控制才會維持置中。橫握時碰不到那顆鍵，只是三格一起窄一點。 */
+  padding: 0 1.625rem;
 }
 .pp-tab {
   flex: 1;

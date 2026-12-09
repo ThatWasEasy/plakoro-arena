@@ -13,6 +13,7 @@ import {
   saveHandbookCoupon
 } from '../../data/adminApi'
 import { adminToken } from '../../data/adminSession'
+import { holdHomeExit } from '../../data/homeExit'
 
 const emit = defineEmits(['back'])
 const { t } = useI18n()
@@ -24,6 +25,9 @@ const tierOptions = ref([])
 const periodOptions = ref([])
 const couponUses = ref({})     // code → 用過的人
 const editing = ref(null)      // 正在編的那一張，null 代表在看列表
+// 編輯中底下的「返回」會換成「儲存／取消」；左上角的回首頁鍵也跟著收起來，不給草稿
+// 一條不用決定就能離開的路。見 data/homeExit.js。
+holdHomeExit(() => !!editing.value)
 const busy = ref(false)
 const error = ref('')
 

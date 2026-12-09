@@ -43,6 +43,8 @@ import AdminSalesApp from './components/admin/AdminSalesApp.vue'
 import AdminNoticeApp from './components/admin/AdminNoticeApp.vue'
 import AdminTickerApp from './components/admin/AdminTickerApp.vue'
 import { isSignedIn } from './data/currentPlayer'
+import { homeButtonAction, homeExitHeld } from './data/homeExit'
+import Icon from './components/Icon.vue'
 import { exportBlocked } from './data/exportImage'
 import { tapVersion } from './data/betaMode'
 import { refreshHandbookShop } from './data/handbookTiers'
@@ -113,13 +115,36 @@ const ecpayOrder = ref((() => {
 })())
 if (ecpayOrder.value) mode.value = 'handbook'
 
-// The duel and solo modes fill the screen and have no back button of their own (unlike the
-// dice builder and store info, which each end their own flow), so they get a shared one here.
-// It asks first: both modes hold real progress, and the button sits near the screen edge where
-// a stray tap during play is easy.
-const HOME_EXIT_MODES = ['duel', 'solo']
-const canExitToHome = computed(() => HOME_EXIT_MODES.includes(mode.value))
+// 左上角的回首頁鍵，每個非首頁的畫面都有（例外見 data/homeExit.js）。
+//
+// 原本只有對戰與冒險有這顆鍵，其他畫面只能靠各自底下的「返回」，而那顆是一層一層退的：
+// 從強度排行表點進骰子組裝、再打開某招的機率表，回首頁要連按三次，每一次都得先捲到內容最底
+// 下才找得到它。這顆鍵釘在舞台角落、不跟內容一起捲，一按就到首頁。
+//
+// 底下那些「返回」照舊留著：想退一層的時候（機率表回組裝、賽事細節回列表）它們才是對的
+// 那一顆，這顆不取代它們。
+//
+// 走的是跟「返回」同一條路：都是把 mode 換掉，讓目前的畫面卸載，各畫面離開時該收的東西
+// （計時器、Google 登入鈕、手冊鎖住的捲動……）都寫在自己的 onBeforeUnmount 裡，兩條路
+// 一樣會跑到。這裡多做的只有兩件 App 自己持有的狀態：見 goHome()。
+const homeAction = computed(() => homeButtonAction(mode.value, homeExitHeld.value))
 const showExitConfirm = ref(false)
+
+function onHomeButton() {
+  if (homeAction.value === 'confirm') showExitConfirm.value = true
+  else goHome()
+}
+
+// 直接回首頁，不管這個畫面是從哪裡打開的 —— leaveMode() 會照 modeRequest.from 退回上一個
+// 畫面，那正是這顆鍵要省掉的那一步。
+function goHome() {
+  modeRequest.value = null
+  // 從信箱去拆禮的話，closeGifts() 會把信箱重新打開；按這顆鍵的人要的是首頁本身，所以
+  // 那個「待會要回信箱」的記號在這裡一併清掉，不留到下次。
+  giftOnly.value = ''
+  fromMailbox.value = false
+  mode.value = null
+}
 
 function exitToHome() {
   // Battle state lives at module scope (a single shared reactive object), so leaving without
@@ -127,7 +152,7 @@ function exitToHome() {
   // same for itself in SoloApp's onUnmounted, since its state is created inside that component.
   battle.resetGame()
   showExitConfirm.value = false
-  leaveMode()
+  goHome()
 }
 
 // 公告。兩件事分開：列表是人主動點開的，蓋板是自己跳出來的。
@@ -208,11 +233,13 @@ onBeforeUnmount(uninstallButtonSfx)
       <GlobalTopBar v-if="mode !== 'hpCounter'" />
       <MusicPlayer v-if="showMusicPlayer" />
       <button
-        v-if="canExitToHome"
+        v-if="homeAction"
         class="home-exit-btn"
+        :class="{ 'home-exit-btn--direct': homeAction === 'leave' }"
         :aria-label="t('app.backToHome')"
-        @click="showExitConfirm = true"
-      >←</button>
+        :title="t('app.backToHome')"
+        @click="onHomeButton"
+      ><Icon name="house" /></button>
       <!-- Six taps here turn the unreleased cards on; see data/betaMode.js. Deliberately
            still looks like a label — no pointer cursor, no hover state. -->
       <div
@@ -372,17 +399,26 @@ onBeforeUnmount(uninstallButtonSfx)
   top: calc(0.375rem + env(safe-area-inset-top, 0px));
   left: calc(0.375rem + env(safe-area-inset-left, 0px));
   z-index: 300;
+  /* 跟右上角那排（VolumeToggle）同一個尺寸與底色：左右兩個角落是同一組常駐控制，看起來
+     就該是同一套。 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
   border: none;
-  border-radius: 0.625rem;
+  border-radius: 0.4375rem;
   background: rgba(0, 0, 0, .35);
   color: #fff;
-  font-size: 0.875rem;
-  font-weight: 800;
+  font-size: 0.9375rem;
   line-height: 1;
-  padding: 0.3125rem 0.5rem;
   cursor: pointer;
 }
 .home-exit-btn:active { transform: scale(.94); }
+/* 一按就走的那些畫面，這顆鍵要待在畫面自己的對話框（.modal-overlay，200）底下：對話框開著
+   代表有一件事等著決定（刪除確認、改名確認），它浮在上面的話一點就把那個決定丟了。
+   對戰與冒險維持 300 —— 那兩個模式按了會先問，而且上游原本就是這個層級。 */
+.home-exit-btn--direct { z-index: 190; }
 
 .exit-confirm-sheet {
   background: var(--bg);

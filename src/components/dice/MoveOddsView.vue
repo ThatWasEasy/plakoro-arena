@@ -830,7 +830,9 @@ async function exportImage() {
   z-index: 2;
   display: flex; flex-direction: column; gap: 0.375rem;
   width: 100%; max-width: 40rem;
-  padding: 0.375rem 0.625rem 0.5rem;
+  /* 左邊多留 1rem：表頭貼頂之後正好滑到 App.vue 左上角回首頁鍵的底下，第一排靠左的字與 −/+
+     會被蓋住。 */
+  padding: 0.375rem 0.625rem 0.5rem 1.625rem;
   background: var(--bg);
   border-bottom: 0.0625rem solid var(--line);
 }
